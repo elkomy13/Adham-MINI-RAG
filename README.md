@@ -6,7 +6,7 @@ This is a minimal implementation of the RAG model for question answering.
 
 - Python 3.8 or later
 
-#### use UBUNTU by WSL
+#### use  by WSL
 - first open the vs on your folder then open wsl ubuntu(if you don't have ubuntu on your device download it from here : https://learn.microsoft.com/en-us/windows/wsl/install this will download wsl that will make you have linux on your windows) terminal not powershell then==>
 - update
 ```bash
