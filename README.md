@@ -33,14 +33,14 @@ so you don’t copy-paste common logic everywhere.
 - User → routes → controllers → helpers/models → response
 
 
-#### use  by WSL
+## use  by WSL
 - first open the vs on your folder then open wsl ubuntu(if you don't have ubuntu on your device download it from here : https://learn.microsoft.com/en-us/windows/wsl/install this will download wsl that will make you have linux on your windows) terminal not powershell then==>
 - update
 ```bash
 $ sudo apt update
 ```
 
-#### Install Python using MiniConda
+## Install Python using MiniConda and how to run the applications steps:
 
 1) Download and install MiniConda from [here](https://docs.anaconda.com/free/miniconda/#quick-command-line-install)
 2) Create a new environment using the following command:
