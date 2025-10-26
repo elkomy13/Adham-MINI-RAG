@@ -55,6 +55,12 @@ just in the upload endpoint we pass the project id as a path parameter to know i
 - User → routes → controllers → helpers/models → response
 
 
+
+## LLMS setup
+![alt text](image.png)
+
+- here we want to build a longlife system that can handle any LLM model so we will have a LLM interface that will define the methods that any LLM model should implement then we will have a class for each LLM model that will implement the interface methods but we will face a problem when we want to call a specific model or switch between models so to solve this problem we will use the factory design pattern that will allow us to create objects without exposing the instantiation logic to the client and refer to the newly created object using a common interface so we will have a LLM factory that will create the LLM model object based on the model name that we pass to it.
+
 ## use  by WSL
 - first open the vs on your folder then open wsl ubuntu(if you don't have ubuntu on your device download it from here : https://learn.microsoft.com/en-us/windows/wsl/install this will download wsl that will make you have linux on your windows) terminal not powershell then==>
 - update
