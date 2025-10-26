@@ -13,7 +13,7 @@ This is a minimal implementation of the RAG model for question answering.
 - routes or routers or endpoints : use to organize my API endpoints
 
 - controllers :  Contains business logic (what happens when an endpoint is called) so when the route recives the request then it will calls a controller funcation from controllers dir to handle the logic
-hink of controllers as the “bridge” between:
+think of controllers as the “bridge” between:
 
 The incoming request (routes)
 
@@ -28,6 +28,28 @@ so we have to types of models:
 These are small, general-purpose pieces of logic that can be used by multiple controllers and keep your code DRY (“Don’t Repeat Yourself”) —
 so you don’t copy-paste common logic everywhere.
 
+
+- docker : we have a docker-compose file that act as a blueprint for defining and running multi-container Docker applications. It allows you to configure your application's services, networks, and volumes in a single YAML file, making it easier to manage and deploy complex applications. and we use docker to run a mongodb container to store the embeddings.
+
+- motor : is an asynchronous Python driver for MongoDB. It allows you to interact with MongoDB databases in an asynchronous manner, making it suitable for use in asynchronous web frameworks like FastAPI. In this project, we use Motor to handle database operations related to storing and retrieving document embeddings for the RAG model, so we use motor because FastAPI is an asynchronous framework and motor is built for async operations.
+
+
+- assets: assets acts as a storage directory for various files that the application uses or generates. This can include uploaded documents, processed data files, logs, or any other resources that need to be stored persistently outside of the main application codebase.
+Project A (id=1)
+ ├── Asset 1: pdf_1.pdf
+ │     ├── chunk_1
+ │     ├── chunk_2
+ │     └── chunk_3
+ └── Asset 2: pdf_2.pdf
+       ├── chunk_a
+       ├── chunk_b
+       └── chunk_c
+
+so while we open a postman and upload files to the project with id = 1 (http://0.0.0.0:5000/api/v1/data/upload/1)
+so any file that we upload to this project will be stored in assets/project_1 so if we upload pdf_1.pdf and pdf_2.pdf they will be stored in assets/project_1/pdf_1.pdf and assets/project_1/pdf_2.pdf respectively.
+
+and if you want to make another project with id = 2 and upload files to it they will be stored in assets/project_2/...
+just in the upload endpoint we pass the project id as a path parameter to know in which folder we will store the uploaded files.
 
 ## The request flow:
 - User → routes → controllers → helpers/models → response
@@ -49,7 +71,7 @@ $ conda create -n mini-rag python=3.8
 ```
 3) Activate the environment:
 ```bash
-$ conda activate mini-rag
+$ conda activate adham-mini-rag
 ```
 
 4) install requirments
@@ -61,6 +83,31 @@ $ pip install -r requirements.txt
 ```bash
 uvicorn main:app --reload --host 0.0.0.0 --port 5000
 ```
+
+6) run Docker
+- there is a dockerfile and docker-compose the difference between them is that the dockerfile is used to build an image for the application while the docker-compose is used to run multiple containers at once so in our case we have only one container so we can use either of them but using docker-compose is better because in the future if we want to add more containers like a database or a cache we can do that easily using docker-compose without having to create new dockerfiles for each container.
+
+
+right click on the docker-compose.yml file and select compose up
+
+docker commands:
+ 1- run the container:
+```bash
+docker compose -f compose.yml up -d --build
+```
+2- see running containers:
+```bash 
+docker ps
+```
+3- see all containers running or stop:
+```bash
+docker ps -a
+```
+4- stop the container:
+```bash
+docker stop <container_id>
+```
+
 
 ### (Optional) Setup you command line interface for better readability
 

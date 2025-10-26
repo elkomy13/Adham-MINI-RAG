@@ -2,8 +2,6 @@
 the BaseController file defines a BaseController class, which serves as a parent (base) class for other controllers in your project.
 
 That means all of other controller can inherit common functionality from it — instead of repeating the same code everywhere.
-
-You can think of it as:
 '''
 
 from helpers.config import get_settings, Settings

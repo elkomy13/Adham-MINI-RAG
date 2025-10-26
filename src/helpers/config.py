@@ -15,6 +15,9 @@ class Settings(BaseSettings):
     FILE_MAX_SIZE: int
     FILE_DEFAULT_CHUNK_SIZE: int
 
+    MONGODB_URL: str
+    MONGODB_DATABASE: str
+
     # This tells Pydantic:
     # Load all these variables from a file named .env
 
