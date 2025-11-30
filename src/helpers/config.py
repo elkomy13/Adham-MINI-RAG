@@ -33,6 +33,10 @@ class Settings(BaseSettings):
     GENERATION_DEFAULT_MAX_TOKENS: int = None
     GENERATION_DEFAULT_TEMPERATURE: float = None
 
+    VECTOR_DB_BACKEND: str
+    VECTOR_DB_PATH: str 
+    VECTOR_DB_DISTANCE_METHOD: str 
+
     # This tells Pydantic:
     # Load all these variables from a file named .env
 

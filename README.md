@@ -56,6 +56,17 @@ just in the upload endpoint we pass the project id as a path parameter to know i
 
 
 
+## RAG setup
+
+1. Any vector database must have a connect and disconnect method to handle the connection to the database, so in VectorDB interface we will define these methods that any vector database should implement.
+
+2. Start impelemneting the abstract methods in VectorDB interface in QdrantDB class depending on Qdrant documentation "https://qdrant.tech/documentation/concepts/collections/"
+
+3. 
+
+
+
+
 ## LLMS setup
 ![alt text](image.png)
 

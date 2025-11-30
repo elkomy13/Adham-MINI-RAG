@@ -11,3 +11,8 @@ motor==3.6.1
 pydantic-mongo==3.1.0
 openai==0.9.1
 cohere==4.53
+qdrant-client==1.12.1
+
+
+
+## conda activate adham-mini-rag
