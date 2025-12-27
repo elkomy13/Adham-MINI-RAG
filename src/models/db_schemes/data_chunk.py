@@ -45,4 +45,13 @@ class DataChunk(BaseModel):
                 "unique": False
             }
         ]
-        
+    
+
+
+
+'''
+create a vector database schema to make sure that all the results of any vector database (faiss or qdrant or chroma) will have the same format when returned to the user.
+'''
+class RetrievedDocument(BaseModel):
+    text: str
+    score: float

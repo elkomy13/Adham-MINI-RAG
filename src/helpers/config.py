@@ -37,6 +37,10 @@ class Settings(BaseSettings):
     VECTOR_DB_PATH: str 
     VECTOR_DB_DISTANCE_METHOD: str 
 
+
+    DEFAULT_LANG:str = "ar"
+    PRIMARY_LANG:str = "ar"
+
     # This tells Pydantic:
     # Load all these variables from a file named .env
 

@@ -1,0 +1,196 @@
+'''
+here we will have the controller for NLP related operations
+'''
+
+
+from controllers.BaseController import BaseController
+
+from models.db_schemes import Project, DataChunk
+from typing import List
+from stores.llm.LLMEnums import DocumentTypeEnum
+from stores.llm.templates.template_parser import TemplateParser
+import json
+
+class NLPController(BaseController):
+
+    def __init__(self,template_parser, vectordb_client, embedding_client, generation_client):
+        super().__init__()
+
+        self.vectordb_client = vectordb_client
+        self.embedding_client = embedding_client
+        self.generation_client = generation_client
+        self.template_parser =  template_parser
+
+
+
+
+    def create_collection_name(self, project_id: str) -> str:
+        return f"collection_{project_id}".strip()
+    
+
+    def reset_vector_db_collection(self, project:Project):
+        '''
+        reset the vector db collection for the specified project 
+        like when the our pdf is updated and added new content 
+        so we can't modify the existing vectors 
+        because the existing embeddings will be different when added a new content
+        so we will reset the collection and re-add all the new embeddings again
+        '''
+
+
+        collection_name = self.create_collection_name(project_id=project.project_id)
+
+        return self.vectordb_client.delete_collection(collection_name=collection_name)
+
+    
+
+    def get_vector_db_collection_info(self, project:Project) -> dict:
+        '''
+        get the vector db collection info for the specified project
+        '''
+
+
+        collection_name = self.create_collection_name(project_id=project.project_id)
+        collection_info = self.vectordb_client.get_collection_info(collection_name=collection_name)
+
+        return json.loads(
+            json.dumps(collection_info, default = lambda o: o.__dict__)
+                          )
+
+
+    def index_into_vector_db(self, project:Project, chunks: List[DataChunk],
+                             chunk_ids: List[int], 
+                             do_reset: bool=False):
+        '''
+        index the given text and its embedding into the vector db for the specified project
+        '''
+
+        #step 1 get the collection name
+
+        collection_name = self.create_collection_name(project_id=project.project_id)
+
+        #step 2 get the texts and metadatas from the chunks and create the embeddings for the texts
+
+        texts = [chunk.chunk_text for chunk in chunks]
+        metadatas = [chunk.chunk_metadata for chunk in chunks]
+
+        # Use batch embedding to respect API rate limits
+        vectors = self.embedding_client.embed_texts_batch(texts, document_type=DocumentTypeEnum.DOCUMENT.value)
+
+
+        #step 3 create the collection if not exists
+
+        _ = self.vectordb_client.create_collection(
+            collection_name=collection_name,
+            embedding_size=self.embedding_client.embedding_size,
+            do_reset=do_reset
+        )
+
+
+
+
+        #step 4 insert into vector db
+
+        _= self.vectordb_client.insert_many(
+            collection_name=collection_name,
+            texts=texts,
+            vectors=vectors,
+            metadata=metadatas,
+            record_ids=chunk_ids
+        )
+
+
+        return True
+
+
+
+    def search_vector_db_collection(self, project:Project, text: str, limit: int=5):
+        # step 1: get the collection name
+        collection_name = self.create_collection_name(project_id=project.project_id)
+
+        # step 2: create the embedding for the search text
+        vector = self.embedding_client.embed_text(
+            text=text,
+            document_type=DocumentTypeEnum.QUERY.value
+        )
+        if not vector or len(vector) == 0:
+            return False
+
+        # step 3: search the vector db for the similar texts
+        search_results = self.vectordb_client.search_by_vector(
+            collection_name=collection_name,
+            vector=vector,
+            top_k=limit
+        )
+
+        if not search_results:
+            return False
+
+        # step 4: return the search results
+        return search_results
+    
+
+
+    def answer_rag_question(self, project:Project, query: str, limit: int=10) -> str:
+
+        answer, full_prompt, chat_history = None, None, None
+
+
+        # step 1 : retrieve the relevant documents from the vector db
+        retrieved_documents = self.search_vector_db_collection(
+            project=project,
+            text=query,
+            limit=limit
+        )
+
+        if not retrieved_documents or len(retrieved_documents) == 0:
+            return answer, full_prompt, chat_history
+
+        
+
+        # step 2: build the llm prompt(tempelete) ( prompt engineering )
+        system_prompt = self.template_parser.get("rag", "system_prompt")
+
+        document_prompts = "\n".join([
+            self.template_parser.get("rag", "document_prompt",
+                                {
+                                    "doc_num":idx+1,
+                                    "chunk_text":doc.text,
+                                                            
+            })
+
+            for idx, doc in enumerate(retrieved_documents)
+        ])
+
+        footer_prompt = self.template_parser.get('rag', "footer_prompt")
+
+        chat_history = [
+            self.generation_client.construct_prompt(
+                prompt = system_prompt,
+                role = self.generation_client.enums.SYSTEM.value
+            )
+        ]
+
+        full_prompt = "\n\n".join([
+            document_prompts,
+            footer_prompt,
+        ])
+
+        answer= self.generation_client.generate_text(
+            prompt=full_prompt,
+            chat_history=chat_history
+        )
+
+        return answer, full_prompt, chat_history
+
+
+
+    
+
+
+
+
+
+
+
+        

@@ -87,44 +87,50 @@ $ sudo apt update
 $ conda create -n mini-rag python=3.8
 ```
 3) Activate the environment:
-```bash
+--> open the wsl terminal and run:
+```bash     
 $ conda activate adham-mini-rag
 ```
 
 4) install requirments
 ```bash
-$ pip install -r requirements.txt
+$ pip install -r requirements.txt 
 ```
 
-5) run the project
-```bash
-uvicorn main:app --reload --host 0.0.0.0 --port 5000
-```
 
-6) run Docker
+5) run Docker
 - there is a dockerfile and docker-compose the difference between them is that the dockerfile is used to build an image for the application while the docker-compose is used to run multiple containers at once so in our case we have only one container so we can use either of them but using docker-compose is better because in the future if we want to add more containers like a database or a cache we can do that easily using docker-compose without having to create new dockerfiles for each container.
 
 
-right click on the docker-compose.yml file and select compose up
+===> Right click on the compose.yml file and select compose up
 
 docker commands:
- 1- run the container:
-```bash
-docker compose -f compose.yml up -d --build
-```
-2- see running containers:
+
+
+1- see running containers:
 ```bash 
 docker ps
 ```
-3- see all containers running or stop:
+2- see all containers running or stop:
 ```bash
 docker ps -a
 ```
-4- stop the container:
+3- stop the container:
 ```bash
 docker stop <container_id>
 ```
 
+6) run the project
+```bash
+$ uvicorn main:app --reload --host 0.0.0.0 --port 5000
+
+
+
+---
+
+
+
+--> open mongodb using studio3t
 
 ### (Optional) Setup you command line interface for better readability
 

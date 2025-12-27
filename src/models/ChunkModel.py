@@ -70,6 +70,33 @@ class ChunkModel(BaseDataModel):
 
         return result.deleted_count
     
+
+    async def get_project_chunks(self, project_id: ObjectId, page_no: int=1, page_size: int=50):
+
+        skips = page_size * (page_no - 1)# first page has 50 results while the second page has the next 50 so we have to skip the first 50
+
+        results = self.collection.find({
+            "chunk_project_id": project_id
+        }).skip(skips).limit(page_size).to_list(length=None)
+        ## results are dictionary so i have to convert them to DataChunk objects
+
+        '''
+        [
+        page 1: [DataChunk, DataChunk, DataChunk, ....50 items]
+        page 2: [DataChunk, DataChunk, DataChunk, ....50 items]
+        ]
+
+        '''
+
+
+        return [
+            DataChunk(**result)
+            for result in await results
+        ]
+
+
+
+    
     
 
     

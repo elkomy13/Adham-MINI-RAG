@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 from typing import List
+from models.db_schemes import RetrievedDocument
 
 # this interface is working with any vector database and not for QdrantDB only
 
@@ -58,5 +59,5 @@ class VectorDBInterface(ABC):
 
 
     @abstractmethod
-    def search_by_vector(self, collection_name: str, vector: list, top_k: int):
+    def search_by_vector(self, collection_name: str, vector: list, top_k: int) -> List[RetrievedDocument]:
         pass
