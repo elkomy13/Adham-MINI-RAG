@@ -123,14 +123,41 @@ docker stop <container_id>
 6) run the project
 ```bash
 $ uvicorn main:app --reload --host 0.0.0.0 --port 5000
-
-
+```
 
 ---
-
-
-
 --> open mongodb using studio3t
+
+
+
+
+
+## Commands for Ollama:
+
+1) list models
+```bash
+$ ollama list
+```
+2) pull a model
+```bash
+$ ollama pull <model_name>
+```
+3) run a model
+```bash
+$ ollama run <model_name>
+```
+4) chat with a model
+```bash
+$ ollama chat <model_name>
+```
+5) stop a model
+```bash
+$ ollama stop <model_name>
+```
+6) remove a model
+```bash
+$ ollama remove <model_name>
+```
 
 ### (Optional) Setup you command line interface for better readability
 
