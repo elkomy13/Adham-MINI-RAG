@@ -39,7 +39,8 @@
 
 
 '''
-This file defines a Pydantic model for a Project, which includes validation for the project_id field
+
+This file table (project) in mongodb database that defines a Pydantic model for a Project, which includes validation for the project_id field
 that ensures it is alphanumeric. It also handles the conversion between JSON format and MongoDB format
 by using Field(..., alias="_id") for the id field.
 '''
