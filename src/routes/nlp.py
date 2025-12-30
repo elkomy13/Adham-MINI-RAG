@@ -27,7 +27,7 @@ nlp_router = APIRouter(
 
 
 @nlp_router.post("/index/push/{project_id}")
-async def push_vectors_to_db(request: Request, project_id: str, push_request: PushRequest):
+async def push_vectors_to_db(request: Request, project_id: int, push_request: PushRequest):
     """
     get chunks of specific project then creates the embeddings and Push it into vector database.
     """
@@ -56,7 +56,7 @@ async def push_vectors_to_db(request: Request, project_id: str, push_request: Pu
 
     while(has_records):
 
-        page_chunks= await chunk_model.get_project_chunks(project_id=project.id, page_no=page_no)
+        page_chunks= await chunk_model.get_project_chunks(project_id=project.project_id, page_no=page_no)
         if len(page_chunks)>0:
             page_no+=1
 
@@ -91,7 +91,7 @@ async def push_vectors_to_db(request: Request, project_id: str, push_request: Pu
     
 
 @nlp_router.get("/index/info/{project_id}")
-async def get_vector_db_collection_info(request: Request, project_id: str):
+async def get_vector_db_collection_info(request: Request, project_id: int):
     """
     get vector db collection info for the specified project
     """
@@ -126,7 +126,7 @@ async def get_vector_db_collection_info(request: Request, project_id: str):
 
 
 @nlp_router.post("/index/search/{project_id}")
-async def search_similar_texts(request: Request, project_id: str, search_request: SearchRequest):
+async def search_similar_texts(request: Request, project_id: int, search_request: SearchRequest):
     """
     search similar texts in vector db for the specified project
     """
@@ -166,7 +166,7 @@ async def search_similar_texts(request: Request, project_id: str, search_request
 
 ## endpoint for question answering by make the LLM using the docs in the vector db to answer the question
 @nlp_router.post("/index/answer/{project_id}")
-async def answer_rag(request: Request, project_id: str, search_request: SearchRequest):
+async def answer_rag(request: Request, project_id: int, search_request: SearchRequest):
 
     project_model = await ProjectModel.create_instance(request.app.db_client)
 

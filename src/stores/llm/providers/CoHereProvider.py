@@ -199,4 +199,4 @@ class CoHereProvider(LLMInterface):
         return text[:self.default_input_max_characters].strip()
     
     def construct_prompt(self, prompt: str, role: str):
-        return {"role": role, "message": self.process_text(prompt)}
+        return {"role": role, "message": prompt}

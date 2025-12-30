@@ -32,9 +32,11 @@ class Asset(SQLALchemyBase):
     '''
     asset_project_id = Column(Integer, ForeignKey("projects.project_id"), nullable=False) 
 
-    asset_project_uuid = Column(UUID(as_uuid=True), ForeignKey("projects.project_uuid"), nullable=False)
+    # asset_project_uuid = Column(UUID(as_uuid=True), ForeignKey("projects.project_uuid"), nullable=False)
 
     project = relationship("Project", back_populates="assets") # make a relationship with Project table 
+    chunks = relationship("DataChunk", back_populates="asset")
+
 
     '''
     we want to make index on asset_project_id to make the query faster
@@ -44,7 +46,7 @@ class Asset(SQLALchemyBase):
     __table_args__ = (
 
         Index('ix_asset_project_id', asset_project_id),
-        Index('ix_asset_project_uuid', asset_project_uuid),
+        # Index('ix_asset_project_uuid', asset_project_uuid),
         Index('ix_asset_type', asset_type)
 
     )

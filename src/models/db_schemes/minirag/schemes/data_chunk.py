@@ -28,10 +28,10 @@ class DataChunk(SQLALchemyBase):
     
 
     chunk_project_id = Column(Integer, ForeignKey("projects.project_id"), nullable=False)
-    chunk_project_uuid = Column(UUID(as_uuid=True), ForeignKey("projects.project_uuid"), nullable=False)
+    # chunk_project_uuid = Column(UUID(as_uuid=True), ForeignKey("projects.project_uuid"), nullable=False)
 
     chunk_asset_id = Column(Integer, ForeignKey("assets.asset_id"), nullable=False)
-    chunk_asset_uuid = Column(UUID(as_uuid=True), ForeignKey("assets.asset_uuid"), nullable=False)
+    # chunk_asset_uuid = Column(UUID(as_uuid=True), ForeignKey("assets.asset_uuid"), nullable=False)
 
     project = relationship("Project", back_populates="chunks")
     asset = relationship("Asset", back_populates="chunks") 
@@ -40,9 +40,9 @@ class DataChunk(SQLALchemyBase):
     __table_args__ = (
 
         Index('ix_chunk_project_id', chunk_project_id),
-        Index('ix_chunk_project_uuid', chunk_project_uuid),
+        # Index('ix_chunk_project_uuid', chunk_project_uuid),
         Index('ix_chunk_asset_id', chunk_asset_id),
-        Index('ix_chunk_asset_uuid', chunk_asset_uuid),
+        # Index('ix_chunk_asset_uuid', chunk_asset_uuid),
     )
 
 
