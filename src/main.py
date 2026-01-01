@@ -13,11 +13,8 @@ from sqlalchemy.orm import sessionmaker
 app = FastAPI()
 
 @app.on_event("startup")
-# Initialize MongoDB connection when the app starts
 async def startup_span():
     settings = get_settings()
-    # app.mongo_conn = AsyncIOMotorClient(settings.MONGODB_URL)
-    # app.db_client = app.mongo_conn[settings.MONGODB_DATABASE]
 
     postgres_conn = f"postgresql+asyncpg://{settings.POSTGRES_USERNAME}:{settings.POSTGRES_PASSWORD}@{settings.POSTGRES_HOST}:{settings.POSTGRES_PORT}/{settings.POSTGRES_MAIN_DATABASE}"
     app.db_engine = create_async_engine(postgres_conn)
@@ -29,7 +26,10 @@ async def startup_span():
 
 
     llm_provider_factory = LLMProviderFactory(settings)
-    vectordb_provider_factory = VectorDBProviderFactory(settings)
+    vectordb_provider_factory = VectorDBProviderFactory(
+        config=settings,
+        db_client=app.db_client
+        )
 
     # generation client
     app.generation_client = llm_provider_factory.create(settings.GENERATION_BACKEND)
@@ -43,9 +43,12 @@ async def startup_span():
     )
 
     # vector db client
-    app.vectordb_client = vectordb_provider_factory.create(settings.VECTOR_DB_BACKEND)
+    app.vectordb_client = vectordb_provider_factory.create(
+        provider = settings.VECTOR_DB_BACKEND
 
-    app.vectordb_client.connect()
+        )
+
+    await app.vectordb_client.connect()
 
     app.template_parser = TemplateParser(
         language= settings.PRIMARY_LANG,
@@ -56,7 +59,7 @@ async def startup_span():
 @app.on_event("shutdown")
 async def shutdown_span():
     app.db_engine.dispose()
-    app.vectordb_client.disconnect()
+    await app.vectordb_client.disconnect()
 
 
 

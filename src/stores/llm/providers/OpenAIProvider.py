@@ -2,6 +2,7 @@ from ..LLMinterface import LLMInterface
 from openai import OpenAI
 import logging
 from ..LLMEnums import OpenAIEnums
+from typing import List, Union
 
 
 
@@ -69,11 +70,14 @@ class OpenAIProvider(LLMInterface):
         
         return response.choices[0].message.content #
 
-    def embed_text(self, text: str, document_type: str = None):
+    def embed_text(self, text: Union[str, List[str]], document_type: str = None):
         
         if not self.client:
             self.logger.error("OpenAI client is not initialized.")
             return None
+        
+        if isinstance(text,str):
+            text= [text]
         
         if not self.embedding_model_id:
             self.logger.error("Embedding model is not set.")
@@ -88,8 +92,7 @@ class OpenAIProvider(LLMInterface):
         if len(response.data) == 0 or not response.data[0].embedding or not response or not response.data :
             self.logger.error("Failed to get embeddings from OpenAI response.")
             return None
-        
-        return response.data[0].embedding
+        return [f.embedding for f in response.data]      
     
 
     def process_text(self, text: str):
