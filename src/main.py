@@ -7,10 +7,18 @@ from stores.vectordb.VectorDBProviderFactory import VectorDBProviderFactory
 from stores.llm.templates.template_parser import TemplateParser
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 from sqlalchemy.orm import sessionmaker
+from utils.metrics import setup_metrics
+
+
+
+
 
 
 
 app = FastAPI()
+
+# add the middleware
+setup_metrics(app)
 
 @app.on_event("startup")
 async def startup_span():
@@ -33,13 +41,17 @@ async def startup_span():
 
     # generation client
     app.generation_client = llm_provider_factory.create(settings.GENERATION_BACKEND)
-    app.generation_client.set_generation_model(model_id=settings.GENERATION_MODEL_ID)
+    app.generation_client.set_generation_model(
+        model_id=settings.GENERATION_MODEL_ID,
+        model_url= settings.GENERATION_MODEL_URL
+        )
 
     # embedding client
     app.embedding_client = llm_provider_factory.create(settings.EMBEDDING_BACKEND)
     app.embedding_client.set_embedding_model(
         model_id=settings.EMBEDDING_MODEL_ID,
-        embedding_size=settings.EMBEDDING_MODEL_SIZE
+        embedding_size=settings.EMBEDDING_MODEL_SIZE,
+        model_url= settings.EMBEDDING_MODEL_URL
     )
 
     # vector db client

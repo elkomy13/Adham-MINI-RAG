@@ -38,7 +38,7 @@ class PGVectorProvider(VectorDBInterface):
         '''
         self.default_index_name = lambda collection_name : f"{collection_name}_vector_idx"
 
-        self.logger = logging.getLogger("uvicorn")
+        self.logger = logging.getLogger("fastapi")
 
     
 
@@ -74,7 +74,7 @@ class PGVectorProvider(VectorDBInterface):
     async def list_all_collections(self) -> List:
 
         '''
-        the collection will have a prefix before it is name like wethaq.pdf_pgvector
+        the collection will have a prefix after it is name like wethaq.pdf_pgvector
         '''
         records =[]
         async with self.db_client() as session:
@@ -302,11 +302,17 @@ class PGVectorProvider(VectorDBInterface):
             self.logger.info(f"can not insert new row to non existed collection {collection_name}")
 
             return False
+
+        if record_ids is None or len(record_ids)==0:
+            self.logger.error(f"record_ids is None - cannot insert without chunk IDs")
+            return False
+        
+        
         
         # we know that each chunk must have a vector
         # so we check here if number of vectors is equal to number of chunk_ids
         if len(vectors) != len(record_ids):
-            self.logger.info(f"can not insert new row without chunk_ids")
+            self.logger.error(f"Mismatch: vectors count ({len(vectors)}) != chunk_ids count ({len(record_ids)})")
             return False
         
 

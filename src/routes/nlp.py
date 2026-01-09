@@ -87,13 +87,13 @@ async def push_vectors_to_db(request: Request, project_id: int, push_request: Pu
             break
 
         chunks_ids = [c.chunk_id for c in page_chunks]
+        logger.info(f"Processing page {page_no}: {len(page_chunks)} chunks, chunk_ids: {chunks_ids}")
         idx += len(page_chunks)
 
         is_inserted = await nlp_controller.index_into_vector_db(
-            chunk_ids=chunks_ids,
             project=project,
             chunks=page_chunks,
-
+            chunk_ids=chunks_ids
             )
         
         

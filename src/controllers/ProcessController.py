@@ -100,12 +100,12 @@ class ProcessController(BaseController):
     def process_file_content(self, file_content:list, file_id:str, chunk_size: int=100, overlap_size:  int=20):
 
 
-        # text_splitter= RecursiveCharacterTextSplitter(
-        #     chunk_size=chunk_size,
-        #     chunk_overlap=overlap_size,
-        #     length_function=len,
+        text_splitter= RecursiveCharacterTextSplitter(
+            chunk_size=chunk_size,
+            chunk_overlap=overlap_size,
+            length_function=len,
 
-        # )
+        )
 
         file_content_text=[
             rec.page_content
@@ -117,47 +117,47 @@ class ProcessController(BaseController):
             for rec in file_content
         ]
 
-        # chunks= text_splitter.create_documents(
-        #     file_content_text,
-        #     metadatas=file_content_metadata
-        # )
-
-        chunks = self.process_simpler_splitter(
-            texts=file_content_text,
-            metadatas=file_content_metadata,
-            chunk_size=chunk_size
-
+        chunks= text_splitter.create_documents(
+            file_content_text,
+            metadatas=file_content_metadata
         )
+
+        # chunks = self.process_simpler_splitter(
+        #     texts=file_content_text,
+        #     metadatas=file_content_metadata,
+        #     chunk_size=chunk_size
+
+        # )
 
         return chunks
     
 
 
     
-    def process_simpler_splitter(self, texts: List[str], metadatas: List[dict], chunk_size: int, splitter_tag: str="\n"):
+    # def process_simpler_splitter(self, texts: List[str], metadatas: List[dict], chunk_size: int, splitter_tag: str="\n"):
             
-            full_text = " ".join(texts)
+    #         full_text = " ".join(texts)
 
-            # split by splitter_tag
-            lines = [ doc.strip() for doc in full_text.split(splitter_tag) if len(doc.strip()) > 1 ]
+    #         # split by splitter_tag
+    #         lines = [ doc.strip() for doc in full_text.split(splitter_tag) if len(doc.strip()) > 1 ]
 
-            chunks = []
-            current_chunk = ""
+    #         chunks = []
+    #         current_chunk = ""
 
-            for line in lines:
-                current_chunk += line + splitter_tag
-                if len(current_chunk) >= chunk_size:
-                    chunks.append(Document(
-                        page_content=current_chunk.strip(),
-                        metadata={}
-                    ))
+    #         for line in lines:
+    #             current_chunk += line + splitter_tag
+    #             if len(current_chunk) >= chunk_size:
+    #                 chunks.append(Document(
+    #                     page_content=current_chunk.strip(),
+    #                     metadata={}
+    #                 ))
 
-                    current_chunk = ""
+    #                 current_chunk = ""
 
-            if len(current_chunk) >= 0:
-                chunks.append(Document(
-                    page_content=current_chunk.strip(),
-                    metadata={}
-                ))
+    #         if len(current_chunk) >= 0:
+    #             chunks.append(Document(
+    #                 page_content=current_chunk.strip(),
+    #                 metadata={}
+    #             ))
 
-            return chunks
+    #         return chunks

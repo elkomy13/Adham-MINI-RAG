@@ -125,6 +125,7 @@ class ProjectModel(BaseDataModel):
                         project_id = project_id
                     )
                     project = await self.create_project(project = project_rec)
+                    return project
                 else: 
                     return project
 

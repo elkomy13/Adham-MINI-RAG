@@ -35,6 +35,8 @@ class Settings(BaseSettings):
 
     GENERATION_MODEL_ID_LITERAL:List[str] = None
     GENERATION_MODEL_ID: str = None
+    GENERATION_MODEL_URL:str =None
+    EMBEDDING_MODEL_URL: str = None
     EMBEDDING_MODEL_ID: str = None
     EMBEDDING_MODEL_SIZE: int = None
 
