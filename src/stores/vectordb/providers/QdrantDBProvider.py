@@ -7,44 +7,54 @@ import logging
 
 class QdrantDBProvider(VectorDBInterface):
 
-    def __init__(self, db_path:str, distance_method: str):
-        self.db_path = db_path
+    def __init__(self, db_client:str, distance_method: str,
+                default_vector_size:int = 786,
+                index_threshold: int = 100):
+        self.db_client = db_client
         self.distance_method = None
         self.client = None # we will initialize the client in the connect method
+
+        self.default_vector_size = default_vector_size
+        self.index_threshold = index_threshold
         
         if distance_method == DistanceMethodEnums.COSINE_SIMILARITY.value:
             self.distance_method = models.Distance.COSINE
         elif distance_method == DistanceMethodEnums.DOT_PRODUCT.value:
             self.distance_method = models.Distance.DOT
 
-        self.logger = logging.getLogger(__name__)
+        self.logger = logging.getLogger("uvicorn")
 
-    def connect(self):
-        self.client = QdrantClient(path=self.db_path)
-        self.logger.info("Connected to QdrantDB at %s", self.db_path) 
+    async def connect(self):
+        self.client = QdrantClient(path=self.db_client)
+        self.logger.info("Connected to QdrantDB at %s", self.db_client) 
 
-    def disconnect(self):
+    async def disconnect(self):
         self.client = None
         self.logger.info("Disconnected from QdrantDB")
 
-    def is_collection_exists(self, collection_name: str) -> bool:
+    async def is_collection_exists(self, collection_name: str) -> bool:
 
         return self.client.collection_exists(collection_name=collection_name)
     
 
-    def delete_collection(self, collection_name: str):
+    async def delete_collection(self, collection_name: str):
+
+        self.logger.info(f"deleting collection name {collection_name}")
+
 
         if self.is_collection_exists(collection_name):
             self.client.delete_collection(collection_name=collection_name)
     
 
 
-    def create_collection(self, collection_name: str, embedding_size: int, do_reset: bool = False):
+    async def create_collection(self, collection_name: str, embedding_size: int, do_reset: bool = False):
 
         if do_reset:
             _ = self.delete_collection(collection_name)
 
         if not self.is_collection_exists(collection_name):
+            self.logger.info(f"Creating new Qdrant collection: {collection_name}")
+            
             _ = self.client.create_collection(
                         collection_name=collection_name,
                         vectors_config=models.VectorParams(size = embedding_size, distance=self.distance_method),
@@ -55,18 +65,18 @@ class QdrantDBProvider(VectorDBInterface):
         return False
     
 
-    def list_all_collections(self) -> List:
+    async def list_all_collections(self) -> List:
 
         return self.client.get_collections()
     
 
 
-    def get_collection_info(self, collection_name: str) -> dict:
+    async def get_collection_info(self, collection_name: str) -> dict:
 
         return self.client.get_collection(collection_name=collection_name)
     
 
-    def insert_one(self, collection_name:str, text:str, vector: list,
+    async def insert_one(self, collection_name:str, text:str, vector: list,
                    metadata: dict = None, record_id: str = None):
         
         if not self.is_collection_exists(collection_name):
@@ -93,7 +103,7 @@ class QdrantDBProvider(VectorDBInterface):
 
 
 
-    def insert_many(self, collection_name:str, texts: list, vectors: list,
+    async def insert_many(self, collection_name:str, texts: list, vectors: list,
                     metadata: dict = None, record_ids: list = None, batch_size: int=50):
         
 
@@ -145,7 +155,7 @@ class QdrantDBProvider(VectorDBInterface):
         
 
 
-    def search_by_vector(self, collection_name: str, vector: list, top_k: int=5):
+    async def search_by_vector(self, collection_name: str, vector: list, top_k: int=5):
 
         if not self.is_collection_exists(collection_name):
             self.logger.error("Collection %s does not exist.", collection_name)

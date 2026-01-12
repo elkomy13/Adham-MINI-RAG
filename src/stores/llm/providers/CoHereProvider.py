@@ -8,6 +8,8 @@ import cohere
 from ..LLMEnums import CoHereEnums
 from ..LLMEnums import DocumentTypeEnum
 
+from typing import List, Union
+
 class CoHereProvider(LLMInterface):
     def __init__(self, api_key: str,
                  default_input_max_characters: int = 1000,
@@ -72,11 +74,24 @@ class CoHereProvider(LLMInterface):
 
         return response.text
     
-    def embed_text(self, text: str, document_type: str = None):
+
+    
+    
+    def embed_text(self, text: Union[str, List[str]] , document_type: str = None):
+
+        """
+        enhance the embedding logic from embedding only one text to embedding many text in one api request 
+        this will decrease the number of tokens and speed up the process
+        """
 
         if not self.client:
             self.logger.error("Cohere client is not initialized.")
             return None
+        
+        # if the text that send is not a list of text and only one text
+        # convert this one text into a list of one text
+        if isinstance(text, str):
+            text =  [text]
 
         if not self.embedding_model_id:
             self.logger.error("Embedding model is not set.")
@@ -93,7 +108,7 @@ class CoHereProvider(LLMInterface):
         while retry_count < max_retries:
             try:
                 response = self.client.embed(
-                    texts=[self.process_text(text)],
+                    texts=[self.process_text(t) for t in text ],
                     model=self.embedding_model_id,
                     input_type=input_type,
                     embedding_types=["float"]
@@ -107,7 +122,7 @@ class CoHereProvider(LLMInterface):
                     self.logger.error("Float embeddings not found in Cohere response.")
                     return None
 
-                return response.embeddings.float[0]  # because we sent only one text
+                return [f for f in response.embeddings.float] 
             
             except Exception as e:
                 if "rate" in str(e).lower() or "429" in str(e):
@@ -123,80 +138,39 @@ class CoHereProvider(LLMInterface):
                     self.logger.error(f"Error during embedding: {str(e)}")
                     raise
 
-    def embed_texts_batch(self, texts: List[str], document_type: str = None, batch_size: int = 96):
-        """
-        Embed multiple texts in batches to respect API rate limits.
-        Cohere's embed API can handle up to 96 texts per request.
+
+    # def embed_text(self, text: Union[str, List[str]], document_type: str = None):
+    #     if not self.client:
+    #         self.logger.error("CoHere client was not set")
+    #         return None
         
-        Args:
-            texts: List of texts to embed
-            document_type: Type of document (QUERY or DOCUMENT)
-            batch_size: Number of texts to embed per API call (max 96 for Cohere)
+    #     if isinstance(text, str):
+    #         text = [text]
         
-        Returns:
-            List of embeddings for each text
-        """
-        if not self.client:
-            self.logger.error("Cohere client is not initialized.")
-            return None
-
-        if not self.embedding_model_id:
-            self.logger.error("Embedding model is not set.")
-            return None
-
-        input_type = CoHereEnums.DOCUMENT.value 
-        if document_type == DocumentTypeEnum.QUERY.value:
-            input_type = CoHereEnums.QUERY.value
-
-        all_embeddings = []
+    #     if not self.embedding_model_id:
+    #         self.logger.error("Embedding model for CoHere was not set")
+    #         return None
         
-        # Process texts in batches
-        for i in range(0, len(texts), batch_size):
-            batch = texts[i:i + batch_size]
-            processed_batch = [self.process_text(text) for text in batch]
-            
-            max_retries = 3
-            retry_count = 0
-            wait_time = 1
+    #     input_type = CoHereEnums.DOCUMENT
+    #     if document_type == DocumentTypeEnum.QUERY:
+    #         input_type = CoHereEnums.QUERY
 
-            while retry_count < max_retries:
-                try:
-                    response = self.client.embed(
-                        texts=processed_batch,
-                        model=self.embedding_model_id,
-                        input_type=input_type,
-                        embedding_types=["float"]
-                    )
+    #     response = self.client.embed(
+    #         model = self.embedding_model_id,
+    #         texts = [ self.process_text(t) for t in text ],
+    #         input_type = input_type,
+    #         embedding_types=['float'],
+    #     )
 
-                    if response is None or response.embeddings is None:
-                        self.logger.error("No response or embeddings from Cohere.")
-                        return None
+    #     if not response or not response.embeddings or not response.embeddings.float:
+    #         self.logger.error("Error while embedding text with CoHere")
+    #         return None
+        
+    #     return [ f for f in response.embeddings.float ]
 
-                    if not hasattr(response.embeddings, "float") or response.embeddings.float is None:
-                        self.logger.error("Float embeddings not found in Cohere response.")
-                        return None
-
-                    all_embeddings.extend(response.embeddings.float)
-                    break
-                
-                except Exception as e:
-                    if "rate" in str(e).lower() or "429" in str(e):
-                        retry_count += 1
-                        if retry_count < max_retries:
-                            self.logger.warning(f"Rate limited by Cohere API. Retrying in {wait_time}s... (attempt {retry_count}/{max_retries})")
-                            time.sleep(wait_time)
-                            wait_time *= 2
-                        else:
-                            self.logger.error(f"Rate limit exceeded after {max_retries} retries: {str(e)}")
-                            raise
-                    else:
-                        self.logger.error(f"Error during embedding batch: {str(e)}")
-                        raise
-
-        return all_embeddings
     
     def process_text(self, text: str) -> str:
         return text[:self.default_input_max_characters].strip()
     
     def construct_prompt(self, prompt: str, role: str):
-        return {"role": role, "message": self.process_text(prompt)}
+        return {"role": role, "message": prompt}

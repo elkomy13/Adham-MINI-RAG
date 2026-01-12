@@ -84,7 +84,7 @@ $ sudo apt update
 1) Download and install MiniConda from [here](https://docs.anaconda.com/free/miniconda/#quick-command-line-install)
 2) Create a new environment using the following command:
 ```bash
-$ conda create -n mini-rag python=3.8
+$ conda create -n mini-rag python=3.10
 ```
 3) Activate the environment:
 --> open the wsl terminal and run:
@@ -101,8 +101,18 @@ $ pip install -r requirements.txt
 5) run Docker
 - there is a dockerfile and docker-compose the difference between them is that the dockerfile is used to build an image for the application while the docker-compose is used to run multiple containers at once so in our case we have only one container so we can use either of them but using docker-compose is better because in the future if we want to add more containers like a database or a cache we can do that easily using docker-compose without having to create new dockerfiles for each container.
 
-
+===> run alembic to create the database tables using the following commands:
+```bash
+$ cd src/models/db_schemes/minirag
+$ alembic revision --autogenerate -m "initial migration" ## this will revision the database and check if the tables assets, project and chunks are created if not it will create them, if they are created before it will see if there is any changes on each table column and create a new migration file for the changes
+$ alembic upgrade head  ## this will push the changes to the database 
+```
 ===> Right click on the compose.yml file and select compose up
+
+===> run postgresql image using  the following command:
+```bash
+sudo docker compose up pgvector
+```
 
 docker commands:
 
@@ -168,6 +178,13 @@ export PS1="\[\033[01;32m\]\u@\h:\w\n\[\033[00m\]\$ "
 ## Installation
 
 ### Install the required packages
+
+```bash
+sudo apt update
+sudo apt install gcc python3-dev libpq-dev
+```
+
+Then install the Python packages:
 
 ```bash
 $ pip install -r requirements.txt

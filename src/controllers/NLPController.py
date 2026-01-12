@@ -25,10 +25,10 @@ class NLPController(BaseController):
 
 
     def create_collection_name(self, project_id: str) -> str:
-        return f"collection_{project_id}".strip()
+        return f"collection_{self.vectordb_client.default_vector_size}_{project_id}".strip()
     
 
-    def reset_vector_db_collection(self, project:Project):
+    async def reset_vector_db_collection(self, project:Project):
         '''
         reset the vector db collection for the specified project 
         like when the our pdf is updated and added new content 
@@ -40,25 +40,25 @@ class NLPController(BaseController):
 
         collection_name = self.create_collection_name(project_id=project.project_id)
 
-        return self.vectordb_client.delete_collection(collection_name=collection_name)
+        return await self.vectordb_client.delete_collection(collection_name=collection_name)
 
     
 
-    def get_vector_db_collection_info(self, project:Project) -> dict:
+    async def get_vector_db_collection_info(self, project:Project) -> dict:
         '''
         get the vector db collection info for the specified project
         '''
 
 
         collection_name = self.create_collection_name(project_id=project.project_id)
-        collection_info = self.vectordb_client.get_collection_info(collection_name=collection_name)
+        collection_info = await self.vectordb_client.get_collection_info(collection_name=collection_name)
 
         return json.loads(
             json.dumps(collection_info, default = lambda o: o.__dict__)
                           )
 
 
-    def index_into_vector_db(self, project:Project, chunks: List[DataChunk],
+    async def index_into_vector_db(self, project:Project, chunks: List[DataChunk],
                              chunk_ids: List[int], 
                              do_reset: bool=False):
         '''
@@ -75,12 +75,12 @@ class NLPController(BaseController):
         metadatas = [chunk.chunk_metadata for chunk in chunks]
 
         # Use batch embedding to respect API rate limits
-        vectors = self.embedding_client.embed_texts_batch(texts, document_type=DocumentTypeEnum.DOCUMENT.value)
+        vectors = self.embedding_client.embed_text(texts, document_type=DocumentTypeEnum.DOCUMENT.value)
 
 
         #step 3 create the collection if not exists
 
-        _ = self.vectordb_client.create_collection(
+        _ = await self.vectordb_client.create_collection(
             collection_name=collection_name,
             embedding_size=self.embedding_client.embedding_size,
             do_reset=do_reset
@@ -91,7 +91,7 @@ class NLPController(BaseController):
 
         #step 4 insert into vector db
 
-        _= self.vectordb_client.insert_many(
+        _= await self.vectordb_client.insert_many(
             collection_name=collection_name,
             texts=texts,
             vectors=vectors,
@@ -104,22 +104,30 @@ class NLPController(BaseController):
 
 
 
-    def search_vector_db_collection(self, project:Project, text: str, limit: int=5):
+    async def search_vector_db_collection(self, project:Project, text: str, limit: int=5):
         # step 1: get the collection name
         collection_name = self.create_collection_name(project_id=project.project_id)
 
         # step 2: create the embedding for the search text
-        vector = self.embedding_client.embed_text(
+        vectors = self.embedding_client.embed_text(
             text=text,
             document_type=DocumentTypeEnum.QUERY.value
         )
-        if not vector or len(vector) == 0:
+        if not vectors or len(vectors) == 0:
+            return False
+        
+        query_vector =  None 
+
+        if isinstance(vectors, list) and len(vectors) > 0 :
+            query_vector = vectors[0]
+
+        if not query_vector:
             return False
 
         # step 3: search the vector db for the similar texts
-        search_results = self.vectordb_client.search_by_vector(
+        search_results = await self.vectordb_client.search_by_vector(
             collection_name=collection_name,
-            vector=vector,
+            vector=query_vector,
             top_k=limit
         )
 
@@ -131,13 +139,13 @@ class NLPController(BaseController):
     
 
 
-    def answer_rag_question(self, project:Project, query: str, limit: int=10) -> str:
+    async def answer_rag_question(self, project:Project, query: str, limit: int=10) -> str:
 
         answer, full_prompt, chat_history = None, None, None
 
 
         # step 1 : retrieve the relevant documents from the vector db
-        retrieved_documents = self.search_vector_db_collection(
+        retrieved_documents = await self.search_vector_db_collection(
             project=project,
             text=query,
             limit=limit
@@ -155,7 +163,7 @@ class NLPController(BaseController):
             self.template_parser.get("rag", "document_prompt",
                                 {
                                     "doc_num":idx+1,
-                                    "chunk_text":doc.text,
+                                    "chunk_text":self.generation_client.process_text(doc.text),
   
                                                             
             })

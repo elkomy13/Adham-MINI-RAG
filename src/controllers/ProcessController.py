@@ -14,6 +14,20 @@ from langchain_community.document_loaders import PyMuPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter # Efficient chunking tool from LangChain that splits text recursively to ensure chunks don’t break words or paragraphs.
 from models import ProcessingEnum
 
+
+from langchain_community.document_loaders import TextLoader
+from langchain_community.document_loaders import PyMuPDFLoader
+
+from dataclasses import dataclass
+
+from typing import List
+
+
+@dataclass
+class Document:
+    page_content: str
+    metadata: dict
+
 class ProcessController(BaseController):
 
     def __init__(self, project_id:str):
@@ -108,4 +122,42 @@ class ProcessController(BaseController):
             metadatas=file_content_metadata
         )
 
+        # chunks = self.process_simpler_splitter(
+        #     texts=file_content_text,
+        #     metadatas=file_content_metadata,
+        #     chunk_size=chunk_size
+
+        # )
+
         return chunks
+    
+
+
+    
+    # def process_simpler_splitter(self, texts: List[str], metadatas: List[dict], chunk_size: int, splitter_tag: str="\n"):
+            
+    #         full_text = " ".join(texts)
+
+    #         # split by splitter_tag
+    #         lines = [ doc.strip() for doc in full_text.split(splitter_tag) if len(doc.strip()) > 1 ]
+
+    #         chunks = []
+    #         current_chunk = ""
+
+    #         for line in lines:
+    #             current_chunk += line + splitter_tag
+    #             if len(current_chunk) >= chunk_size:
+    #                 chunks.append(Document(
+    #                     page_content=current_chunk.strip(),
+    #                     metadata={}
+    #                 ))
+
+    #                 current_chunk = ""
+
+    #         if len(current_chunk) >= 0:
+    #             chunks.append(Document(
+    #                 page_content=current_chunk.strip(),
+    #                 metadata={}
+    #             ))
+
+    #         return chunks

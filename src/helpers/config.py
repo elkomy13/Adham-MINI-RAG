@@ -4,6 +4,7 @@ Instead of hardcoding values in multiple files, you define them once here and us
 '''
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from typing import List
 
 class Settings(BaseSettings):
 
@@ -13,6 +14,12 @@ class Settings(BaseSettings):
     FILE_ALLOWED_TYPES: list
     FILE_MAX_SIZE: int
     FILE_DEFAULT_CHUNK_SIZE: int
+
+    POSTGRES_USERNAME: str
+    POSTGRES_PASSWORD: str
+    POSTGRES_HOST: str
+    POSTGRES_PORT: int
+    POSTGRES_MAIN_DATABASE: str
 
     MONGODB_URL: str
     MONGODB_DATABASE: str
@@ -25,7 +32,11 @@ class Settings(BaseSettings):
     GENERATION_BACKEND: str 
     EMBEDDING_BACKEND: str 
 
+
+    GENERATION_MODEL_ID_LITERAL:List[str] = None
     GENERATION_MODEL_ID: str = None
+    GENERATION_MODEL_URL:str =None
+    EMBEDDING_MODEL_URL: str = None
     EMBEDDING_MODEL_ID: str = None
     EMBEDDING_MODEL_SIZE: int = None
 
@@ -33,9 +44,11 @@ class Settings(BaseSettings):
     GENERATION_DEFAULT_MAX_TOKENS: int = None
     GENERATION_DEFAULT_TEMPERATURE: float = None
 
+    VECTOR_DB_BACKEND_LITERAL: list[str] = None
     VECTOR_DB_BACKEND: str
     VECTOR_DB_PATH: str 
     VECTOR_DB_DISTANCE_METHOD: str 
+    VECTOR_DB_PGVEC_INDEX_THRESHOLd : int = 100
 
 
     DEFAULT_LANG:str = "ar"

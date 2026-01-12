@@ -17,6 +17,7 @@ from controllers.NLPController import NLPController
 from models.ProjectModel import ProjectModel
 from models.ChunkModel import ChunkModel
 import json
+from tqdm.auto import tqdm
 
 logger = logging.getLogger('uvicorn.error')
 
@@ -27,7 +28,7 @@ nlp_router = APIRouter(
 
 
 @nlp_router.post("/index/push/{project_id}")
-async def push_vectors_to_db(request: Request, project_id: str, push_request: PushRequest):
+async def push_vectors_to_db(request: Request, project_id: int, push_request: PushRequest):
     """
     get chunks of specific project then creates the embeddings and Push it into vector database.
     """
@@ -54,9 +55,30 @@ async def push_vectors_to_db(request: Request, project_id: str, push_request: Pu
     inserted_items_count=0
     idx=0
 
+    collection_name =  nlp_controller.create_collection_name(project_id=project.project_id)
+
+
+    _ = await request.app.vectordb_client.create_collection(
+        collection_name = collection_name,
+        embedding_size = request.app.embedding_client.embedding_size,
+        do_reset = push_request.do_reset
+    )
+
+    # setup batching
+
+    '''
+    Adding a progress bar to monitor the process on indexing the chunks in the vector db 
+    this mean if the 10 chunk's vectors add to the vector db the bar moves forward 10 steps and so on
+    until finishing indexing all the chunk's vectors
+    '''
+
+    total_chunks_count = await chunk_model.get_total_chunks_count(project_id=project.project_id)
+    progress_bar = tqdm(total=total_chunks_count, desc = "vector indexing...", position=0)
+
+
     while(has_records):
 
-        page_chunks= await chunk_model.get_project_chunks(project_id=project.id, page_no=page_no)
+        page_chunks= await chunk_model.get_project_chunks(project_id=project.project_id, page_no=page_no)
         if len(page_chunks)>0:
             page_no+=1
 
@@ -64,22 +86,26 @@ async def push_vectors_to_db(request: Request, project_id: str, push_request: Pu
             has_records=False
             break
 
-        chunks_ids = list(range(idx, idx + len(page_chunks)))
+        chunks_ids = [c.chunk_id for c in page_chunks]
+        logger.info(f"Processing page {page_no}: {len(page_chunks)} chunks, chunk_ids: {chunks_ids}")
         idx += len(page_chunks)
 
-        is_inserted = nlp_controller.index_into_vector_db(
-            chunk_ids=chunks_ids,
+        is_inserted = await nlp_controller.index_into_vector_db(
             project=project,
             chunks=page_chunks,
-            do_reset=push_request.do_reset
+            chunk_ids=chunks_ids
             )
-        inserted_items_count+=len(page_chunks)
+        
         
         if not is_inserted:
             return JSONResponse(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 content={"message": f"Failed to push vectors into vector database for project id {project_id}."}
             )
+        
+        progress_bar.update(len(page_chunks))
+        
+        inserted_items_count+=len(page_chunks)
         
     return JSONResponse(
         content={
@@ -91,7 +117,7 @@ async def push_vectors_to_db(request: Request, project_id: str, push_request: Pu
     
 
 @nlp_router.get("/index/info/{project_id}")
-async def get_vector_db_collection_info(request: Request, project_id: str):
+async def get_vector_db_collection_info(request: Request, project_id: int):
     """
     get vector db collection info for the specified project
     """
@@ -112,7 +138,7 @@ async def get_vector_db_collection_info(request: Request, project_id: str):
         template_parser = request.app.template_parser
     )
 
-    collection_info = nlp_controller.get_vector_db_collection_info(project=project)
+    collection_info = await nlp_controller.get_vector_db_collection_info(project=project)
 
 
     
@@ -126,7 +152,7 @@ async def get_vector_db_collection_info(request: Request, project_id: str):
 
 
 @nlp_router.post("/index/search/{project_id}")
-async def search_similar_texts(request: Request, project_id: str, search_request: SearchRequest):
+async def search_similar_texts(request: Request, project_id: int, search_request: SearchRequest):
     """
     search similar texts in vector db for the specified project
     """
@@ -147,7 +173,7 @@ async def search_similar_texts(request: Request, project_id: str, search_request
         template_parser = request.app.template_parser
     )
 
-    results = nlp_controller.search_vector_db_collection(
+    results = await nlp_controller.search_vector_db_collection(
         project=project,
         text=search_request.text,
         limit=search_request.limit
@@ -166,7 +192,7 @@ async def search_similar_texts(request: Request, project_id: str, search_request
 
 ## endpoint for question answering by make the LLM using the docs in the vector db to answer the question
 @nlp_router.post("/index/answer/{project_id}")
-async def answer_rag(request: Request, project_id: str, search_request: SearchRequest):
+async def answer_rag(request: Request, project_id: int, search_request: SearchRequest):
 
     project_model = await ProjectModel.create_instance(request.app.db_client)
 
@@ -186,7 +212,7 @@ async def answer_rag(request: Request, project_id: str, search_request: SearchRe
     )
 
 
-    answer, full_prompt, chat_history = nlp_controller.answer_rag_question(
+    answer, full_prompt, chat_history = await nlp_controller.answer_rag_question(
         project=project,
         query=search_request.text,
         limit=search_request.limit

@@ -41,7 +41,7 @@ class VectorDBInterface(ABC):
 
 
 
-    # metadata is data about the data we use it when we want ro retrieve specific data to know more about this data
+    # metadata is data about the data we use it when we want to retrieve specific data to know more about this data
 
     @abstractmethod
     def insert_one(self, collection_name:str, text:str, vector: list,

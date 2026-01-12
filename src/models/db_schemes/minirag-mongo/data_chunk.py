@@ -1,6 +1,6 @@
 
 '''
-This file defines the DataChunk model using Pydantic and converts the json format to mongoDB format.
+This file table (chunks) in mongodb database that defines the DataChunk model using Pydantic and converts the json format to mongoDB format.
 let me explain using example:
 
 when the data is recieved from the API it will be in json format:
