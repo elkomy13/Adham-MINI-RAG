@@ -1,0 +1,81 @@
+name: Deploy to GoDaddy Server
+
+on:
+  push:
+    branches: [ main ]  # Change to 'master' if that's your main branch
+  workflow_dispatch:  # Allows manual trigger
+
+jobs:
+  deploy:
+    runs-on: self-hosted  # Uses your server's runner
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'  # Change to your Node version if different
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Build Next.js app
+        run: npm run build
+        env:
+          NODE_ENV: production
+      
+      - name: Stop IIS site
+        run: |
+          Import-Module WebAdministration
+          Stop-WebSite -Name "FikrRag"
+        shell: powershell
+      
+      - name: Deploy to IIS folder
+        run: |
+          # Backup current deployment
+          $timestamp = Get-Date -Format "yyyyMMdd_HHmmss"
+          $backupPath = "C:\inetpub\wwwroot\FikrRag_backup_$timestamp"
+          
+          if (Test-Path "C:\inetpub\wwwroot\FikrRag") {
+            Copy-Item -Path "C:\inetpub\wwwroot\FikrRag" -Destination $backupPath -Recurse -Force
+            Write-Host "Backup created at: $backupPath"
+          }
+          
+          # Remove old files (keep web.config)
+          Get-ChildItem -Path "C:\inetpub\wwwroot\FikrRag" -Exclude "web.config" | Remove-Item -Recurse -Force
+          
+          # Copy new build files
+          Copy-Item -Path "${{ github.workspace }}\*" -Destination "C:\inetpub\wwwroot\FikrRag\" -Recurse -Force
+          
+          Write-Host "Deployment completed successfully"
+        shell: powershell
+      
+      - name: Start IIS site
+        run: |
+          Import-Module WebAdministration
+          Start-WebSite -Name "FikrRag"
+          
+          # Wait and verify site is running
+          Start-Sleep -Seconds 5
+          $site = Get-WebSite -Name "FikrRag"
+          if ($site.State -eq "Started") {
+            Write-Host "✅ Site started successfully"
+          } else {
+            Write-Host "⚠️ Warning: Site may not have started correctly"
+          }
+        shell: powershell
+      
+      - name: Cleanup old backups (keep last 5)
+        run: |
+          $backups = Get-ChildItem -Path "C:\inetpub\wwwroot" -Filter "FikrRag_backup_*" | 
+                     Sort-Object CreationTime -Descending | 
+                     Select-Object -Skip 5
+          
+          foreach ($backup in $backups) {
+            Remove-Item -Path $backup.FullName -Recurse -Force
+            Write-Host "Removed old backup: $($backup.Name)"
+          }
+        shell: powershell
