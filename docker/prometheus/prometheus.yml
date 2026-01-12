@@ -1,6 +1,26 @@
+
+# Prometheus = a metrics vacuum + time-series database
+# It:
+# Pulls (scrapes) metrics from services
+# Stores them as time-series data
+# Lets you query them (PromQL)
+# Feeds dashboards (Grafana) & alerts
+
+
+
+
+
+# Every 15 seconds Prometheus:
+# Scrapes all targets
+# Evaluates alert rules (if any)
+
 global:
   scrape_interval: 15s
   evaluation_interval: 15s
+
+
+# scrape_configs = “Who do I monitor?”
+# Each job_name = one monitored service
 
 scrape_configs:
 
@@ -9,9 +29,23 @@ scrape_configs:
       - targets: ['fastapi:8000']
     metrics_path: '/TrhBVe_Elkomy2002_E5VVqS'
 
+# what's happenening?  first promethues calls http://fastapi:8000/TrhBVe_Elkomy2002_E5VVqS
+# then it must return  http_requests_total, http_request_duration_seconds
+
+
+
   - job_name: 'node-exporter'
     static_configs:
       - targets: ['node-exporter:9100']
+
+
+    
+    # Why monitor Prometheus?
+        # To detect:
+        # High memory usage
+        # Slow scrapes
+        # Storage issues
+        # Yes — even monitoring tools need monitoring
 
   - job_name: 'prometheus'
     static_configs:

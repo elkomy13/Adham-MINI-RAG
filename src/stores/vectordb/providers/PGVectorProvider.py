@@ -40,21 +40,42 @@ class PGVectorProvider(VectorDBInterface):
 
         self.logger = logging.getLogger("fastapi")
 
-    
+
 
     async def connect(self):
-
         '''
         we already make the connection in the init while making this line
         self.db_client = db_client this will take the db_client that in the main and connect to it directly
         but here we will make sure to install the vector extension, This is required for pgvector data type
         '''
         async with self.db_client() as session:
-            async with session.begin():
-                await session.execute(sql_text(
-                    "CREATE EXTENSION IF NOT EXISTS vector"
+            try:
+                # Check if vector extension already exists
+                result = await session.execute(sql_text(
+                    "SELECT 1 FROM pg_extension WHERE extname = 'vector'"
                 ))
-                await session.commit()
+                extension_exists = result.scalar_one_or_none()
+                
+                if not extension_exists:
+                    # Only create if it doesn't exist
+                    await session.execute(sql_text("CREATE EXTENSION vector"))
+                    await session.commit()
+            except Exception as e:
+                # If extension already exists or any other error, just log and continue
+                self.logger.warning(f"Vector extension setup: {str(e)}")
+                await session.rollback()
+
+    
+
+    # async def connect(self):
+
+
+    #     async with self.db_client() as session:
+    #         async with session.begin():
+    #             await session.execute(sql_text(
+    #                 "CREATE EXTENSION IF NOT EXISTS vector"
+    #             ))
+    #             await session.commit()
 
     async def disconnect(self):
         pass

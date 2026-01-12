@@ -12,6 +12,9 @@ This directory contains the Docker setup for the MiniRAG application, including 
 - **Prometheus**: Metrics collection
 - **Grafana**: Visualization dashboard for metrics
 - **Node-Exporter**: System metrics collection
+- **Loki**: store logs
+- **Promtail**: System logs collection  and send it to Loki
+
 
 ## Setup Instructions
 

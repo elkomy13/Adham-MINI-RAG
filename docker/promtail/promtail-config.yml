@@ -1,19 +1,29 @@
+# Promtail reads logs from Docker and sends them to Loki
+# acts as a shipper
+
+
 server:
   http_listen_port: 9080
   grpc_listen_port: 0
 
 positions:
-  filename: /tmp/positions.yaml
+  filename: /tmp/positions.yaml # this file to track where promtail last read logs this ensure 
+  # it doesn't re read old logs on restart
+  # Example:
+  # If Promtail is reading a log file /var/log/app.log and stops at line 200, the file stores that line number. Next time Promtail starts, it continues from line 201.
 
 clients:
-  - url: http://loki:3100/loki/api/v1/push
+# Defines where Promtail sends the logs.
+  - url: http://loki:3100/loki/api/v1/push # will push the logs to loki at port 3100
 
 scrape_configs:
+# tells promtail to watch docker containers to collect logs
   - job_name: docker
     docker_sd_configs:
       - host: unix:///var/run/docker.sock
-        refresh_interval: 5s
+        refresh_interval: 5s # check container every 5 sec
     relabel_configs:
+    # will convert docker metadata into loki labels to be easy to store them
       - source_labels: ['__meta_docker_container_name']
         regex: '/(.*)'
         target_label: 'container'
