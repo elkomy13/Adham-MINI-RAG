@@ -1,4 +1,4 @@
-name: Deploy to GoDaddy Server
+name: Deploy to Oblesiky server
 
 on:
   push:
