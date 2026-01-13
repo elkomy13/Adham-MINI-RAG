@@ -1,8 +1,8 @@
-name: Deploy to Oblesiky server
+name: Deploy Docker App to GoDaddy Server
 
 on:
   push:
-    branches: [ main ]  # Change to 'master' if that's your main branch
+    branches: [ main ]  # Change to 'feat-015' if deploying from that branch
   workflow_dispatch:  # Allows manual trigger
 
 jobs:
@@ -13,69 +13,86 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
       
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'  # Change to your Node version if different
-          cache: 'npm'
-      
-      - name: Install dependencies
-        run: npm ci
-      
-      - name: Build Next.js app
-        run: npm run build
-        env:
-          NODE_ENV: production
-      
-      - name: Stop IIS site
+      - name: Create .env files if they don't exist
         run: |
-          Import-Module WebAdministration
-          Stop-WebSite -Name "FikrRag"
-        shell: powershell
-      
-      - name: Deploy to IIS folder
-        run: |
-          # Backup current deployment
-          $timestamp = Get-Date -Format "yyyyMMdd_HHmmss"
-          $backupPath = "C:\inetpub\wwwroot\FikrRag_backup_$timestamp"
-          
-          if (Test-Path "C:\inetpub\wwwroot\FikrRag") {
-            Copy-Item -Path "C:\inetpub\wwwroot\FikrRag" -Destination $backupPath -Recurse -Force
-            Write-Host "Backup created at: $backupPath"
+          # Create env directory if it doesn't exist
+          if (-not (Test-Path "docker/env")) {
+            New-Item -ItemType Directory -Force -Path "docker/env"
           }
           
-          # Remove old files (keep web.config)
-          Get-ChildItem -Path "C:\inetpub\wwwroot\FikrRag" -Exclude "web.config" | Remove-Item -Recurse -Force
+          # Check if env files exist, if not create templates
+          if (-not (Test-Path "docker/env/.env.app")) {
+            Write-Host "Creating .env.app template"
+            @"
+          # Add your FastAPI environment variables here
+          "@ | Out-File -FilePath "docker/env/.env.app" -Encoding utf8
+          }
           
-          # Copy new build files
-          Copy-Item -Path "${{ github.workspace }}\*" -Destination "C:\inetpub\wwwroot\FikrRag\" -Recurse -Force
+          if (-not (Test-Path "docker/env/.env.postgres")) {
+            Write-Host "Creating .env.postgres template"
+            @"
+          POSTGRES_USER=postgres
+          POSTGRES_PASSWORD=postgres
+          POSTGRES_DB=minirag
+          "@ | Out-File -FilePath "docker/env/.env.postgres" -Encoding utf8
+          }
           
-          Write-Host "Deployment completed successfully"
-        shell: powershell
-      
-      - name: Start IIS site
-        run: |
-          Import-Module WebAdministration
-          Start-WebSite -Name "FikrRag"
-          
-          # Wait and verify site is running
-          Start-Sleep -Seconds 5
-          $site = Get-WebSite -Name "FikrRag"
-          if ($site.State -eq "Started") {
-            Write-Host "✅ Site started successfully"
-          } else {
-            Write-Host "⚠️ Warning: Site may not have started correctly"
+          if (-not (Test-Path "docker/env/.env.grafana")) {
+            Write-Host "Creating .env.grafana template"
+            @"
+          GF_SECURITY_ADMIN_PASSWORD=admin
+          "@ | Out-File -FilePath "docker/env/.env.grafana" -Encoding utf8
           }
         shell: powershell
       
-      - name: Cleanup old backups (keep last 5)
+      - name: Stop existing containers
         run: |
-          $backups = Get-ChildItem -Path "C:\inetpub\wwwroot" -Filter "FikrRag_backup_*" | 
-                     Sort-Object CreationTime -Descending | 
-                     Select-Object -Skip 5
+          docker-compose down
+        shell: powershell
+        continue-on-error: true
+      
+      - name: Build and start containers
+        run: |
+          # Build and start all services
+          docker-compose up -d --build
           
-          foreach ($backup in $backups) {
-            Remove-Item -Path $backup.FullName -Recurse -Force
-            Write-Host "Removed old backup: $($backup.Name)"
+          Write-Host "✅ Docker containers started successfully"
+        shell: powershell
+      
+      - name: Wait for services to be ready
+        run: |
+          Write-Host "Waiting for services to start..."
+          Start-Sleep -Seconds 10
+          
+          # Check container status
+          docker-compose ps
+        shell: powershell
+      
+      - name: Check container health
+        run: |
+          $containers = docker-compose ps --format json | ConvertFrom-Json
+          
+          foreach ($container in $containers) {
+            $status = $container.State
+            $name = $container.Service
+            
+            if ($status -eq "running") {
+              Write-Host "✅ $name is running"
+            } else {
+              Write-Host "⚠️ Warning: $name is $status"
+            }
           }
+        shell: powershell
+      
+      - name: Show container logs (last 50 lines)
+        run: |
+          docker-compose logs --tail=50
+        shell: powershell
+        if: always()
+      
+      - name: Cleanup old images
+        run: |
+          # Remove dangling images to save space
+          docker image prune -f
+          Write-Host "✅ Cleaned up old Docker images"
         shell: powershell
