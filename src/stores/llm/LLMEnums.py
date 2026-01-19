@@ -3,8 +3,20 @@ from enum import Enum
 class LLMEnums(Enum):
     OPENAI = "OPENAI"
     COHERE = "COHERE"
+    OLLAMA = "OLLAMA"
+    VLLM = "VLLM"
 
 class OpenAIEnums(Enum):
+    SYSTEM = "system"
+    USER = "user"
+    ASSISTANT = "assistant"
+
+class OllamaEnums(Enum):
+    SYSTEM = "system"
+    USER = "user"
+    ASSISTANT = "assistant"
+
+class VLLMEnums(Enum):
     SYSTEM = "system"
     USER = "user"
     ASSISTANT = "assistant"

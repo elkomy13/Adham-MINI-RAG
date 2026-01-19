@@ -51,6 +51,14 @@ class Settings(BaseSettings):
     VECTOR_DB_PGVEC_INDEX_THRESHOLd : int = 100
 
 
+    NEO4J_URI: str
+    NEO4J_USERNAME: str
+    NEO4J_PASSWORD: str
+    NEO4J_DATABASE: str
+    AURA_INSTANCEID: str
+    AURA_INSTANCENAME: str
+
+
     DEFAULT_LANG:str = "ar"
     PRIMARY_LANG:str = "ar"
 

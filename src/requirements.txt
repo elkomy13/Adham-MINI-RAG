@@ -27,6 +27,8 @@ starlette-exporter==0.23.0
 # Health Checks
 fastapi-health==0.4.0
 
+neo4j==6.1.0
+
 
 
 ## conda activate adham-mini-rag

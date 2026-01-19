@@ -228,6 +228,6 @@ async def answer_rag(request: Request, project_id: int, search_request: SearchRe
             "signal": "SUCCESS",
             "answer": answer,
             "full_prompt": full_prompt,
-            "chat_history": chat_history
+            # "chat_history": chat_history
         }
     )   

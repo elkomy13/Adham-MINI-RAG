@@ -4,6 +4,7 @@ here we will have the controller for NLP related operations
 
 
 from controllers.BaseController import BaseController
+from controllers.GraphController import GraphController
 
 from models.db_schemes import Project, DataChunk
 from typing import List
@@ -139,9 +140,86 @@ class NLPController(BaseController):
     
 
 
+
+
+
+
+
+    async def format_benzene_program(self, graph_data: dict) -> str:
+        
+        output = []
+        output.append("## بيانات برامج التأمين المتاحة")
+        output.append("")
+        
+        try:
+            programs = graph_data.get('programs', [])
+            
+            if not programs:
+                return "لا توجد بيانات متاحة"
+            
+            main_program = programs[0].get('main_program', {})
+            program_type = main_program.get('type', 'غير محدد')
+            sub_programs = main_program.get('programs', [])
+            
+            output.append(f"**نوع السيارة:** {program_type}")
+            output.append("")
+            output.append("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
+            output.append("")
+            
+            for idx, program in enumerate(sub_programs, 1):
+                program_name = program.get('name', f'البرنامج {idx}')
+                agency_deductible = program.get('agency_deductible', 0)
+                tiers = program.get('tiers', [])
+                
+                output.append(f"### {program_name}")
+                output.append("")
+                
+                # عرض تحمل التوكيل
+                if agency_deductible > 0:
+                    output.append(f"**تحمل التوكيل:** {int(agency_deductible * 100)}% من قيمة فاتورة التوكيل")
+                else:
+                    output.append("**تحمل التوكيل:** لا يوجد (الشركة تتحمل 100%)")
+                
+                output.append("")
+                output.append("**الشرائح السعرية:**")
+                output.append("")
+                
+                # عرض الشرائح كنص
+                for tier_idx, tier in enumerate(tiers, 1):
+                    min_price = f"{tier.get('min_price', 0):,}"
+                    max_price = f"{tier.get('max_price', 0):,}"
+                    insurance_rate = f"{tier.get('insurance_rate', 0) * 100:.2f}%"
+                    fixed_fee = tier.get('fixed_fee', 0)
+                    personal_accidents = f"{tier.get('personal_accidents', 0):,}"
+                    civil_liability = f"{tier.get('civil_liability', 0):,}"
+                    road_dangers = tier.get('road_dangers_km', 0)
+                    
+                    output.append(f"**شريحة {tier_idx}: من {min_price} إلى {max_price} جنيه**")
+                    output.append(f"  • نسبة التأمين: {insurance_rate}")
+                    output.append(f"  • الرسوم الثابتة: {fixed_fee} جنيه")
+                    output.append(f"  • الحوادث الشخصية: {personal_accidents} جنيه")
+                    output.append(f"  • المسئولية المدنية: {civil_liability} جنيه")
+                    output.append(f"  • تغطية أخطار الطريق: {road_dangers} كم")
+                    output.append("")
+                
+                output.append("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
+                output.append("")
+            
+        except Exception as e:
+            return f"خطأ في معالجة البيانات: {str(e)}"
+        
+        return "\n".join(output)
+
+
+
+
+
+
     async def answer_rag_question(self, project:Project, query: str, limit: int=10) -> str:
 
         answer, full_prompt, chat_history = None, None, None
+        
+        graph_controller = GraphController()
 
 
         # step 1 : retrieve the relevant documents from the vector db
@@ -153,23 +231,45 @@ class NLPController(BaseController):
 
         if not retrieved_documents or len(retrieved_documents) == 0:
             return answer, full_prompt, chat_history
+        
+
+        # document_prompts = "\n".join([
+        #     self.template_parser.get("rag", "document_prompt",
+        #                         {
+        #                             "doc_num":idx+1,
+        #                             "chunk_text":self.generation_client.process_text(doc.text),
+  
+                                                            
+        #     })
+
+        #     for idx, doc in enumerate(retrieved_documents)
+        # ])
+
+        
+
+
+        graph_data = await graph_controller._query_graph( query_text = query )
+
+
+        formated_graph_data =  await self.format_benzene_program(graph_data)
+
+        print("formated_graph_data : ", formated_graph_data)
+
+
+        graph_prompt = self.template_parser.get('rag', "graph_prompt",
+                                                 {
+                                        "graph_data": formated_graph_data
+                                    }
+                            )
+
 
         
 
         # step 2: build the llm prompt(tempelete) ( prompt engineering )
         system_prompt = self.template_parser.get("rag", "system_prompt")
 
-        document_prompts = "\n".join([
-            self.template_parser.get("rag", "document_prompt",
-                                {
-                                    "doc_num":idx+1,
-                                    "chunk_text":self.generation_client.process_text(doc.text),
-  
-                                                            
-            })
 
-            for idx, doc in enumerate(retrieved_documents)
-        ])
+
 
         footer_prompt = self.template_parser.get('rag', "footer_prompt",
                                                  {
@@ -186,7 +286,8 @@ class NLPController(BaseController):
         ]
 
         full_prompt = "\n\n".join([
-            document_prompts,
+            # document_prompts,
+            graph_prompt,
             footer_prompt,
         ])
 
