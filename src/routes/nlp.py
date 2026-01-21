@@ -79,11 +79,15 @@ async def push_vectors_to_db(request: Request, project_id: int, push_request: Pu
     while(has_records):
 
         page_chunks= await chunk_model.get_project_chunks(project_id=project.project_id, page_no=page_no)
+
+        print("page_chunks to be indexed: ", page_chunks)
+        
         if len(page_chunks)>0:
             page_no+=1
 
         if not page_chunks or len(page_chunks)==0:
             has_records=False
+            print("No chunks to process. Exiting loop.")
             break
 
         chunks_ids = [c.chunk_id for c in page_chunks]

@@ -233,17 +233,17 @@ class NLPController(BaseController):
             return answer, full_prompt, chat_history
         
 
-        # document_prompts = "\n".join([
-        #     self.template_parser.get("rag", "document_prompt",
-        #                         {
-        #                             "doc_num":idx+1,
-        #                             "chunk_text":self.generation_client.process_text(doc.text),
+        document_prompts = "\n".join([
+            self.template_parser.get("rag", "document_prompt",
+                                {
+                                    "doc_num":idx+1,
+                                    "chunk_text":self.generation_client.process_text(doc.text),
   
                                                             
-        #     })
+            })
 
-        #     for idx, doc in enumerate(retrieved_documents)
-        # ])
+            for idx, doc in enumerate(retrieved_documents)
+        ])
 
         
 
@@ -286,11 +286,12 @@ class NLPController(BaseController):
         ]
 
         full_prompt = "\n\n".join([
-            # document_prompts,
+            document_prompts,
             graph_prompt,
             footer_prompt,
         ])
 
+        print("document_prompts : ", document_prompts)
         answer= self.generation_client.generate_text(
             prompt=full_prompt,
             chat_history=chat_history

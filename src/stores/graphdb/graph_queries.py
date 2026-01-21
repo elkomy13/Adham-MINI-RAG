@@ -13,7 +13,7 @@ class InsuranceQueries:
 
 
     @staticmethod
-    async def get_all_main_programs() -> List[Dict]:
+    def get_all_main_programs() -> List[Dict]:
         """Query to get all main insurance programs with their complete hierarchy"""
         return """
         MATCH (main:MainProgram)

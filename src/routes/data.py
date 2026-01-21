@@ -7,7 +7,10 @@ from fastapi import FastAPI, APIRouter, Depends, UploadFile, status, Request
 from fastapi.responses import JSONResponse
 import os
 from helpers.config import get_settings, Settings
-from controllers import DataController, ProjectController, ProcessController
+from controllers import (
+    DataController, ProjectController,
+    ProcessController, TextSpliterController
+)
 import aiofiles
 from models import ResponseSignal
 import logging
@@ -19,12 +22,14 @@ from models.db_schemes import DataChunk, Asset
 from models.enums.AssetTypeEnum import AssetTypeEnum
 from controllers.NLPController import NLPController
 
+
 logger = logging.getLogger('uvicorn.error')
 
 data_router = APIRouter(
     prefix="/api/v1/data",
     tags=["api_v1", "data"],
 )
+text_spliter = TextSpliterController()
 
 @data_router.post("/upload/{project_id}")
 async def upload_data(request: Request, project_id: int, file: UploadFile,
@@ -180,42 +185,85 @@ async def process_endpoint(request: Request, project_id: int, process_request: P
             project_id=project.project_id
         )
 
+ 
+
+
+
+    # for asset_id, file_id in project_files_ids.items():
+
+    #     file_content = process_controller.get_file_content(file_id=file_id)
+
+    
+    # summarization_prompt = nlp_controller.template_parser.get('rag', "summarization_prompt",
+    #                                             {
+    #                                 "doc_data": file_content
+    #                             }
+    #                     )
+
+
+    # chat_history = [
+    #     nlp_controller.generation_client.construct_prompt(
+    #         prompt  = summarization_prompt,
+    #         role = nlp_controller.generation_client.enums.SYSTEM.value
+    #     )
+    # ]
+
+    # summerized_content= nlp_controller.generation_client.generate_text(
+    #     prompt=summarization_prompt,
+    #     chat_history=chat_history
+    # )
+
+    # print("summerized_content : ", summerized_content)
+
     for asset_id, file_id in project_files_ids.items():
-
         file_content = process_controller.get_file_content(file_id=file_id)
-
         if file_content is None:
             logger.error(f"Error while processing file: {file_id}")
             continue
 
-        file_chunks = process_controller.process_file_content(
-            file_content=file_content,
-            file_id=file_id,
-            chunk_size=chunk_size,
-            overlap_size=overlap_size
+        print("file_content : ", file_content)
+
+        file_chunks_records = text_spliter.split_text_chunks(
+            text=file_content[0].page_content,
+            project_id=project.project_id,
+            asset_id=asset_id
         )
 
-        if file_chunks is None or len(file_chunks) == 0:
-            return JSONResponse(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                content={
-                    "signal": ResponseSignal.PROCESSING_FAILED.value
-                }
-            )
+        print("file_chunks_records : ", file_chunks_records)
 
-        file_chunks_records = [
-            DataChunk(
-                chunk_text=chunk.page_content,
-                chunk_metadata=chunk.metadata,
-                chunk_order=i+1,
-                chunk_project_id=project.project_id,
-                chunk_asset_id=asset_id
-            )
-            for i, chunk in enumerate(file_chunks)
-        ]
+        # file_chunks = process_controller.process_file_content(
+        #     file_content=file_content,
+        #     file_id=file_id,
+        #     chunk_size=chunk_size,
+        #     overlap_size=overlap_size
+        # )
+
+        # if file_chunks is None or len(file_chunks) == 0:
+        #     return JSONResponse(
+        #         status_code=status.HTTP_400_BAD_REQUEST,
+        #         content={
+        #             "signal": ResponseSignal.PROCESSING_FAILED.value
+        #         }
+        #     )
+
+        # file_chunks_records = [
+        #     DataChunk(
+        #         chunk_text=chunk.page_content,
+        #         chunk_metadata=chunk.metadata,
+        #         chunk_order=i+1,
+        #         chunk_project_id=project.project_id,
+        #         chunk_asset_id=asset_id
+
+        #     )
+        #     for i, chunk in enumerate(file_chunks)
+        # ]
+
+       
 
         no_records += await chunk_model.insert_many_chunks(chunks=file_chunks_records)
         no_files += 1
+
+
 
     return JSONResponse(
         content={

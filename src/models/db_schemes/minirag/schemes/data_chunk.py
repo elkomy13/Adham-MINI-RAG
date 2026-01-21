@@ -25,6 +25,8 @@ class DataChunk(SQLALchemyBase):
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at = Column(DateTime(timezone=True), onupdate=func.now(), nullable=True)
 
+    chunk_section_type = Column(String, nullable=False, default="No section")
+
     
 
     chunk_project_id = Column(Integer, ForeignKey("projects.project_id"), nullable=False)

@@ -103,7 +103,7 @@ def verify_setup():
         
         # Check if we can query programs - use provider.execute_query instead
         query = InsuranceQueries.get_all_main_programs()
-        result = provider.execute_query(query)
+        result =  provider.execute_query(query)
         
         if len(result) > 0:
             print(f"✅ Verification successful: Found {len(result)} main program(s)")

@@ -101,18 +101,25 @@ $ pip install -r requirements.txt
 5) run Docker
 - there is a dockerfile and docker-compose the difference between them is that the dockerfile is used to build an image for the application while the docker-compose is used to run multiple containers at once so in our case we have only one container so we can use either of them but using docker-compose is better because in the future if we want to add more containers like a database or a cache we can do that easily using docker-compose without having to create new dockerfiles for each container.
 
-===> run alembic to create the database tables using the following commands:
+===> Run Docker Compose (handles database migrations automatically):
+- Right click on the compose.yml file in the docker folder and select "Compose Up", or run:
 ```bash
-$ cd src/models/db_schemes/minirag
-$ alembic revision --autogenerate -m "initial migration" ## this will revision the database and check if the tables assets, project and chunks are created if not it will create them, if they are created before it will see if there is any changes on each table column and create a new migration file for the changes
-$ alembic upgrade head  ## this will push the changes to the database 
+cd docker
+docker compose up -d --build
 ```
-===> Right click on the compose.yml file and select compose up
 
-===> run postgresql image using  the following command:
+The migrations are automatically applied during the Docker container initialization via the entrypoint.sh script.
+
+If you need to manage migrations manually from your local environment:
 ```bash
-sudo docker compose up pgvector
+cd src/models/db_schemes/minirag
+# Generate a new migration (requires psycopg2 installed locally):
+alembic revision --autogenerate -m "description of changes"
+# Apply migrations to database (when running locally):
+alembic upgrade head
 ```
+
+Note: When using Docker, alembic commands are executed automatically in the container. Manual migration commands are only needed for local development.
 
 docker commands:
 

@@ -45,7 +45,7 @@ class InsuranceGraphQueries:
     
     async def get_insurance_programs(self) -> List[Dict]:
         """Get all main insurance programs"""
-        query = await self.queries.get_all_main_programs()
+        query = self.queries.get_all_main_programs()
         return self.provider.execute_query(query)
     
     # async def get_programs_by_main(self, main_program_id: str) -> List[Dict]:
