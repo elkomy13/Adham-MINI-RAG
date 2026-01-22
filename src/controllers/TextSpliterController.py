@@ -10,8 +10,8 @@ class TextSpliterController(BaseController):
         super().__init__()
         # programes names patterns
         self.programs_sections = {
-            'البرنامج الأول': r'البرنامج الأول - مع تحمل توكيل',
-            'البرنامج الثاني': r'البرنامج الثاني - لا يتحمل توكيل',
+            'البرنامج الأول': r'البرنامج الأول - للسيارات التي تعمل بالنزين - مع تحمل توكيل',
+            'البرنامج الثاني': r'البرنامج الثاني - للسيارات التي تعمل بالنزين - لا يتحمل توكيل',
             'السيارات الكهربائية ': r'تأمين السيارات الكهربائية',
             'أسعار خاصة': r'الأسعار الخاصة ببعض الماركات',
         }
@@ -54,7 +54,6 @@ class TextSpliterController(BaseController):
 
     def split_text_chunks (self,text:str,project_id:int,asset_id:int):
         # step1: split programs into sections 
-        print("text (file content): ", text)
         sections =self.identify_sections(text =text)
         
         if len(sections) == 0 or not sections:
@@ -71,8 +70,7 @@ class TextSpliterController(BaseController):
                 )
                 for idx ,(section_name ,section_text) in enumerate(sections.items())
             ]
-        
-        print("chunks (file sections) : ", chunks)
+    
         
         return chunks
         

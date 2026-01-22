@@ -287,7 +287,7 @@ class NLPController(BaseController):
 
         full_prompt = "\n\n".join([
             document_prompts,
-            graph_prompt,
+            # graph_prompt,
             footer_prompt,
         ])
 
