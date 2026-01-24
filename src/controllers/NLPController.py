@@ -5,6 +5,7 @@ here we will have the controller for NLP related operations
 
 from controllers.BaseController import BaseController
 from controllers.GraphController import GraphController
+from controllers.TextSpliterController import TextSpliterController
 
 from models.db_schemes import Project, DataChunk
 from typing import List
@@ -64,42 +65,44 @@ class NLPController(BaseController):
                              do_reset: bool=False):
         '''
         index the given text and its embedding into the vector db for the specified project
+        Uses structured metadata including price ranges for hybrid search capabilities
         '''
 
         #step 1 get the collection name
-
         collection_name = self.create_collection_name(project_id=project.project_id)
 
-        #step 2 get the texts and metadatas from the chunks and create the embeddings for the texts
-
-        texts = [chunk.chunk_text for chunk in chunks]
-        metadatas = [chunk.chunk_metadata for chunk in chunks]
+        #step 2 extract tier chunks and create embeddings
+        texts = []
+        metadatas = []
+        record_ids = []
+        
+        for chunk_idx, chunk in enumerate(chunks):
+            # Each chunk is a single tier with structured metadata
+            texts.append(chunk.chunk_text)
+            
+            # Use the structured metadata from chunk_metadata
+            metadata = chunk.chunk_metadata or {}
+            metadatas.append(metadata)
+            record_ids.append(chunk_ids[chunk_idx])
 
         # Use batch embedding to respect API rate limits
         vectors = self.embedding_client.embed_text(texts, document_type=DocumentTypeEnum.DOCUMENT.value)
 
-
         #step 3 create the collection if not exists
-
         _ = await self.vectordb_client.create_collection(
             collection_name=collection_name,
             embedding_size=self.embedding_client.embedding_size,
             do_reset=do_reset
         )
 
-
-
-
         #step 4 insert into vector db
-
         _= await self.vectordb_client.insert_many(
             collection_name=collection_name,
             texts=texts,
             vectors=vectors,
             metadata=metadatas,
-            record_ids=chunk_ids
+            record_ids=record_ids
         )
-
 
         return True
 
@@ -138,10 +141,115 @@ class NLPController(BaseController):
         # step 4: return the search results
         return search_results
     
+    async def search_by_price_and_text(self, project:Project, text: str, price: int = None, limit: int=10):
+        """
+        hybrid search with metadata tier filtering by fuel type and price range
+        Returns only the specific tier text that matches the car price
+        """
+        from controllers.TextSpliterController import TextSpliterController
+        from models.db_schemes import RetrievedDocument
+        
+        text_splitter = TextSpliterController()
 
+        print("Searching for text:", text, "with price:", price)
 
+        query_fuel = text_splitter.extract_car_fuel_type(text)
 
+        print("query_fuel:", query_fuel)
+        
+        # here i get the semantic search results
+        search_results = await self.search_vector_db_collection(project=project, text=text, limit=limit*2)
 
+        print("search_results count:", len(search_results) if search_results else 0)
+        
+        if not search_results or len(search_results) == 0:
+            return False
+        
+        # Filtering process
+        # filter documents by fuel type and price and replacing text with matching tier text
+        filtered_results = []
+        for idx, doc in enumerate(search_results):
+            if hasattr(doc, 'metadata'):
+                metadata = doc.metadata
+            elif hasattr(doc, '__dict__') and 'metadata' in doc.__dict__:
+                metadata = doc.__dict__['metadata']
+            else:
+                metadata = {}
+            
+            print(f"\n document {idx}:")
+            print(f"fuel: {metadata.get('car_fuel')}, price range: {metadata.get('min_price')}-{metadata.get('max_price')}")
+            
+            # filter by fuel type
+            doc_fuel = metadata.get("car_fuel") if isinstance(metadata, dict) else None
+            fuel_match = query_fuel is None or doc_fuel == query_fuel or doc_fuel is None
+            
+            if not fuel_match:
+                print(f"fuel mismatch (query: {query_fuel}, doc: {doc_fuel})")
+                continue
+            
+            # filter by price using tiers array and replace text with tier text
+            if price is not None and isinstance(metadata, dict):
+                tiers = metadata.get("tiers", [])
+                
+                if tiers and len(tiers) > 0:
+                    matching_tier = None
+                    for tier in tiers:
+                        tier_min = tier.get("min_value")
+                        tier_max = tier.get("max_value")
+                        
+                        if tier_min is None and tier_max is not None:
+                            # "up to X" scenario
+                            if price <= tier_max:
+                                matching_tier = tier
+                                print(f"price {price:,} matches tier 'up to {tier_max:,}'")
+                                break
+                        elif tier_min is not None and tier_max is not None:
+                            # "from X to Y" scenario
+                            if tier_min <= price <= tier_max:
+                                matching_tier = tier
+                                print(f"price {price:,} matches tier '{tier_min:,}-{tier_max:,}'")
+                                break
+                        elif tier_min is not None and tier_max is None:
+                            # "from X onwards" scenario
+                            if price >= tier_min:
+                                matching_tier = tier
+                                print(f"Price {price:,} matches tier '{tier_min:,}+'")
+                                break
+                    
+                    if matching_tier:
+                        # Create a new RetrievedDocument with the tier text instead of full chunk text
+                        tier_text = matching_tier.get("tier_text", doc.text)
+                        filtered_doc = RetrievedDocument(
+                            text=tier_text,
+                            score=doc.score,
+                            metadata=metadata
+                        )
+                        filtered_results.append(filtered_doc)
+                    else:
+                        print(f"no matching tier for price {price:,}")
+                else:
+                    # No tiers, check document-level price range
+                    doc_min_price = metadata.get("min_price")
+                    doc_max_price = metadata.get("max_price")
+                    
+                    if doc_min_price is not None and doc_max_price is not None:
+                        if doc_min_price <= price <= doc_max_price:
+                            print(f"price {price:,} within document range {doc_min_price:,}-{doc_max_price:,}")
+                            filtered_results.append(doc)
+                        else:
+                            print(f"price {price:,} outside document range {doc_min_price:,}-{doc_max_price:,}")
+                    else:
+                        # no price metadata, include document
+                        print(f"no price metadata, including document")
+                        filtered_results.append(doc)
+            else:
+                # No price filtering, just add to results
+                print(f"no price filter applied")
+                filtered_results.append(doc)
+        
+        
+        return filtered_results[:limit] if filtered_results else search_results[:limit]
+    
 
 
 
@@ -215,7 +323,7 @@ class NLPController(BaseController):
 
 
 
-    async def answer_rag_question(self, project:Project, query: str, limit: int=10) -> str:
+    async def answer_rag_question(self, project:Project, query: str, price: int, limit: int=10) -> str:
 
         answer, full_prompt, chat_history = None, None, None
         
@@ -223,11 +331,15 @@ class NLPController(BaseController):
 
 
         # step 1 : retrieve the relevant documents from the vector db
-        retrieved_documents = await self.search_vector_db_collection(
+        retrieved_documents = await self.search_by_price_and_text(
             project=project,
             text=query,
+            price=price,
             limit=limit
         )
+
+
+        print("retrieved_documents : ", retrieved_documents)
 
         if not retrieved_documents or len(retrieved_documents) == 0:
             return answer, full_prompt, chat_history
@@ -253,7 +365,7 @@ class NLPController(BaseController):
 
         formated_graph_data =  await self.format_benzene_program(graph_data)
 
-        print("formated_graph_data : ", formated_graph_data)
+        # print("formated_graph_data : ", formated_graph_data)
 
 
         graph_prompt = self.template_parser.get('rag', "graph_prompt",
@@ -291,7 +403,7 @@ class NLPController(BaseController):
             footer_prompt,
         ])
 
-        print("document_prompts : ", document_prompts)
+        # print("document_prompts : ", document_prompts)
         answer= self.generation_client.generate_text(
             prompt=full_prompt,
             chat_history=chat_history

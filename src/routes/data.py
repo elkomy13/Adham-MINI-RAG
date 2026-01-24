@@ -221,7 +221,7 @@ async def process_endpoint(request: Request, project_id: int, process_request: P
             logger.error(f"Error while processing file: {file_id}")
             continue
 
-        print("file_content : ", file_content)
+        # print("file_content : ", file_content)
 
         file_chunks_records = text_spliter.split_text_chunks(
             text=file_content[0].page_content,
@@ -229,7 +229,7 @@ async def process_endpoint(request: Request, project_id: int, process_request: P
             asset_id=asset_id
         )
 
-        print("file_chunks_records : ", file_chunks_records)
+        # print("file_chunks_records : ", file_chunks_records)
 
         # file_chunks = process_controller.process_file_content(
         #     file_content=file_content,
@@ -260,7 +260,28 @@ async def process_endpoint(request: Request, project_id: int, process_request: P
 
        
 
-        no_records += await chunk_model.insert_many_chunks(chunks=file_chunks_records)
+        chunk_ids = await chunk_model.insert_many_chunks(chunks=file_chunks_records)
+        no_records += chunk_ids if isinstance(chunk_ids, int) else len(chunk_ids) if chunk_ids else 0
+        
+        # Index chunks into vector database with metadata
+        if file_chunks_records and len(file_chunks_records) > 0:
+            try:
+                # Convert chunk_ids to list if it's an integer
+                if isinstance(chunk_ids, int):
+                    chunk_id_list = list(range(1, chunk_ids + 1))
+                else:
+                    chunk_id_list = chunk_ids if chunk_ids else [i + 1 for i in range(len(file_chunks_records))]
+                
+                await nlp_controller.index_into_vector_db(
+                    project=project,
+                    chunks=file_chunks_records,
+                    chunk_ids=chunk_id_list,
+                    do_reset=False  # Don't reset during processing of individual files
+                )
+                logger.info(f"Successfully indexed {len(file_chunks_records)} chunks into vector DB for file {file_id}")
+            except Exception as e:
+                logger.error(f"Error indexing chunks into vector DB: {e}")
+        
         no_files += 1
 
 

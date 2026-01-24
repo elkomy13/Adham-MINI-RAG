@@ -385,7 +385,7 @@ class PGVectorProvider(VectorDBInterface):
     async def search_by_vector(self, collection_name, vector, top_k):
 
         '''
-        search by vector and return the most similar text with it is score
+        search by vector and return the most similar text with it is score and metadata
         '''
 
         is_collection_existed = await self.is_collection_exists(collection_name=collection_name)
@@ -398,7 +398,7 @@ class PGVectorProvider(VectorDBInterface):
         vector = "[" + ','.join([str(v) for v in vector]) + "]"
         async with self.db_client() as session:
             async with session.begin():
-                search_sql = sql_text(f'SELECT {PgVectorTableSchemeEnums.TEXT.value} as text, 1 - ({PgVectorTableSchemeEnums.VECTOR.value} <=> :vector) as score'
+                search_sql = sql_text(f'SELECT {PgVectorTableSchemeEnums.TEXT.value} as text, 1 - ({PgVectorTableSchemeEnums.VECTOR.value} <=> :vector) as score, {PgVectorTableSchemeEnums.METADATA.value} as metadata'
                                       f' FROM {collection_name}'
                                       ' ORDER BY score DESC '
                                       f'LIMIT {top_k}'
@@ -411,7 +411,8 @@ class PGVectorProvider(VectorDBInterface):
                 return [
                     RetrievedDocument(
                         text=record.text,
-                        score=record.score
+                        score=record.score,
+                        metadata=record.metadata if record.metadata else {}
                     )
                     for record in records
                 ]

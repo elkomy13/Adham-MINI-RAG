@@ -80,14 +80,14 @@ async def push_vectors_to_db(request: Request, project_id: int, push_request: Pu
 
         page_chunks= await chunk_model.get_project_chunks(project_id=project.project_id, page_no=page_no)
 
-        print("page_chunks to be indexed: ", page_chunks)
+        # print("page_chunks to be indexed: ", page_chunks)
         
         if len(page_chunks)>0:
             page_no+=1
 
         if not page_chunks or len(page_chunks)==0:
             has_records=False
-            print("No chunks to process. Exiting loop.")
+            # print("No chunks to process. Exiting loop.")
             break
 
         chunks_ids = [c.chunk_id for c in page_chunks]
@@ -158,7 +158,7 @@ async def get_vector_db_collection_info(request: Request, project_id: int):
 @nlp_router.post("/index/search/{project_id}")
 async def search_similar_texts(request: Request, project_id: int, search_request: SearchRequest):
     """
-    search similar texts in vector db for the specified project
+    search similar texts in vector db for the specified project with optional price filtering
     """
     project_model = await ProjectModel.create_instance(request.app.db_client)
 
@@ -177,9 +177,11 @@ async def search_similar_texts(request: Request, project_id: int, search_request
         template_parser = request.app.template_parser
     )
 
-    results = await nlp_controller.search_vector_db_collection(
+    # Use hybrid search with price filtering if price is provided
+    results = await nlp_controller.search_by_price_and_text(
         project=project,
         text=search_request.text,
+        price=search_request.price, 
         limit=search_request.limit
     )
 
@@ -188,7 +190,7 @@ async def search_similar_texts(request: Request, project_id: int, search_request
             "signal": "SUCCESS",
             "results": json.loads(
                 json.dumps(results, default = lambda o: o.__dict__)
-            )
+            ) if results else []
         }
     )
 
@@ -219,6 +221,7 @@ async def answer_rag(request: Request, project_id: int, search_request: SearchRe
     answer, full_prompt, chat_history = await nlp_controller.answer_rag_question(
         project=project,
         query=search_request.text,
+        price = search_request.price,
         limit=search_request.limit
     )
     if not answer:

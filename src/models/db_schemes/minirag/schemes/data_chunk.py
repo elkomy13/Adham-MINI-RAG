@@ -26,6 +26,7 @@ class DataChunk(SQLALchemyBase):
     updated_at = Column(DateTime(timezone=True), onupdate=func.now(), nullable=True)
 
     chunk_section_type = Column(String, nullable=False, default="No section")
+    programs_chunks = Column(JSONB, nullable=True, comment="Tier-based chunks with program headers")
 
     
 
@@ -53,6 +54,9 @@ class DataChunk(SQLALchemyBase):
 '''
 create a vector database schema to make sure that all the results of any vector database (faiss or qdrant or chroma) will have the same format when returned to the user.
 '''
+from typing import Optional, Dict, Any
+
 class RetrievedDocument(BaseModel):
     text: str
     score: float
+    metadata: Optional[Dict[str, Any]] = None

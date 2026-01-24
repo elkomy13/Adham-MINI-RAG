@@ -174,7 +174,8 @@ class QdrantDBProvider(VectorDBInterface):
             return [
                 RetrievedDocument(**{
                     "text": record.payload['text'],
-                    "score": record.score
+                    "score": record.score,
+                    "metadata": record.payload.get('metadata', {})
                 })
                 for record in search_results
             ]

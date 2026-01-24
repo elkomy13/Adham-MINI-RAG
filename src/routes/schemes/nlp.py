@@ -10,3 +10,4 @@ class PushRequest(BaseModel):
 class SearchRequest(BaseModel):
     text: str 
     limit: Optional[int] = 2
+    price: Optional[int] = None  # Car price for price range filtering
